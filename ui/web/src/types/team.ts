@@ -112,6 +112,114 @@ export interface TeamTaskData {
   // Count badges
   comment_count?: number;
   attachment_count?: number;
+  metadata?: EngineeringTaskMetadata & Record<string, unknown>;
+}
+
+export type EngineeringWorkflowStatus =
+  | "DRAFT"
+  | "PM_REVIEW"
+  | "ARCHITECTURE_REQUESTED"
+  | "ARCHITECTURE_READY"
+  | "PM_APPROVED"
+  | "READY_FOR_DEV"
+  | "DEV_CLAIMED"
+  | "CODING"
+  | "TESTING"
+  | "MR_CREATED"
+  | "IN_REVIEW"
+  | "MERGED"
+  | "REJECTED";
+
+export interface EngineeringTaskMetadata {
+  workflowStatus?: EngineeringWorkflowStatus;
+  pmApproved?: boolean;
+  architectureApproved?: boolean;
+  taskType?: string;
+  parentTaskId?: string;
+  discipline?: "backend" | "frontend" | "fullstack";
+  pmOwnerUserId?: string;
+  architectureAgentKey?: string;
+  beReviewerUserId?: string;
+  feReviewerUserId?: string;
+  beDeveloperUserId?: string;
+  feDeveloperUserId?: string;
+  reviewStatus?: "PENDING" | "APPROVED" | "REQUEST_CHANGES" | "REJECTED";
+  reviewerType?: "human" | "agent";
+  reviewerUserId?: string;
+  codingPlanReady?: boolean;
+  codingPlan?: string;
+  reviewComment?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  workflowRoles?: string[];
+  repo?: string;
+  baseBranch?: string;
+  branchName?: string;
+  assigneeUserId?: string;
+  mergeRequestUrl?: string | null;
+  architecturePackage?: {
+    backendApiDesign?: string;
+    frontendDesign?: string;
+    databaseChanges?: string;
+    testCases?: string[];
+  };
+}
+
+export const ENGINEERING_WORKFLOW_STATUSES: EngineeringWorkflowStatus[] = [
+  "DRAFT",
+  "PM_REVIEW",
+  "ARCHITECTURE_REQUESTED",
+  "ARCHITECTURE_READY",
+  "PM_APPROVED",
+  "READY_FOR_DEV",
+  "DEV_CLAIMED",
+  "CODING",
+  "TESTING",
+  "MR_CREATED",
+  "IN_REVIEW",
+  "MERGED",
+  "REJECTED",
+];
+
+export function getEngineeringWorkflowStatus(task: TeamTaskData): EngineeringWorkflowStatus {
+  const status = task.metadata?.workflowStatus;
+  return ENGINEERING_WORKFLOW_STATUSES.includes(status as EngineeringWorkflowStatus)
+    ? (status as EngineeringWorkflowStatus)
+    : "DRAFT";
+}
+
+export function formatEngineeringWorkflowStatus(status: EngineeringWorkflowStatus): string {
+  const labels: Record<EngineeringWorkflowStatus, string> = {
+    DRAFT: "Draft",
+    PM_REVIEW: "PM Review",
+    ARCHITECTURE_REQUESTED: "Architecture Requested",
+    ARCHITECTURE_READY: "Architecture Ready",
+    PM_APPROVED: "PM Approved",
+    READY_FOR_DEV: "Ready For Dev",
+    DEV_CLAIMED: "Dev Claimed",
+    CODING: "Coding",
+    TESTING: "Testing",
+    MR_CREATED: "MR Created",
+    IN_REVIEW: "In Review",
+    MERGED: "Merged",
+    REJECTED: "Rejected",
+  };
+  return labels[status] ?? status;
+}
+
+export function groupByEngineeringWorkflowStatus(tasks: TeamTaskData[]) {
+  const map = new Map<EngineeringWorkflowStatus, TeamTaskData[]>();
+
+  for (const status of ENGINEERING_WORKFLOW_STATUSES) {
+    map.set(status, []);
+  }
+
+  for (const task of tasks) {
+    const status = getEngineeringWorkflowStatus(task);
+    map.get(status)?.push(task);
+  }
+
+  return map;
 }
 
 export interface TeamTaskComment {

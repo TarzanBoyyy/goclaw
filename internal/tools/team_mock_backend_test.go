@@ -612,6 +612,18 @@ func (s *mockTaskStore) SearchTasks(_ context.Context, teamID uuid.UUID, query s
 	return out, nil
 }
 
+func (s *mockTaskStore) ListTasksByParent(_ context.Context, parentID, teamID uuid.UUID, _ int) ([]store.TeamTaskData, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []store.TeamTaskData
+	for _, t := range s.tasks {
+		if t.TeamID == teamID && t.ParentID != nil && *t.ParentID == parentID {
+			out = append(out, *t)
+		}
+	}
+	return out, nil
+}
+
 func (s *mockTaskStore) AddTaskComment(_ context.Context, comment *store.TeamTaskCommentData) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

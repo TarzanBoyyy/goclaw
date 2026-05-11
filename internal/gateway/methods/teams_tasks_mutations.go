@@ -2,15 +2,18 @@ package methods
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/gateway"
 	"github.com/nextlevelbuilder/goclaw/internal/i18n"
+	"github.com/nextlevelbuilder/goclaw/internal/permissions"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 	"github.com/nextlevelbuilder/goclaw/pkg/protocol"
 )
@@ -62,6 +65,7 @@ func (m *TeamsMethods) handleTaskCreate(ctx context.Context, client *gateway.Cli
 		Status:      store.TeamTaskStatusPending,
 		Priority:    params.Priority,
 		TaskType:    taskType,
+		Metadata:    params.Metadata,
 		UserID:      client.UserID(),
 		Channel:     ch,
 		ChatID:      cid,
@@ -124,6 +128,279 @@ func (m *TeamsMethods) handleTaskCreate(ctx context.Context, client *gateway.Cli
 			m.dispatchTaskToAgent(ctx, task, task.ID, teamID, autoAssignedAgentID, client.UserID())
 		}
 	}
+}
+
+type taskWorkflowUpdateParams struct {
+	TeamID               string         `json:"teamId"`
+	TaskID               string         `json:"taskId"`
+	WorkflowStatus       string         `json:"workflowStatus"`
+	PMApproved           *bool          `json:"pmApproved"`
+	ArchitectureApproved *bool          `json:"architectureApproved"`
+	Repo                 string         `json:"repo"`
+	BaseBranch           string         `json:"baseBranch"`
+	BranchName           string         `json:"branchName"`
+	MergeRequestURL      *string        `json:"mergeRequestUrl"`
+	ArchitecturePackage  map[string]any `json:"architecturePackage"`
+}
+
+func (m *TeamsMethods) handleTaskWorkflowUpdate(ctx context.Context, client *gateway.Client, req *protocol.RequestFrame) {
+	var params taskWorkflowUpdateParams
+	locale, ok := m.parseTaskParams(ctx, client, req, &params)
+	if !ok {
+		return
+	}
+
+	teamID, err := uuid.Parse(params.TeamID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgInvalidID, "teamId")))
+		return
+	}
+	taskID, err := uuid.Parse(params.TaskID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgInvalidID, "taskId")))
+		return
+	}
+	if params.WorkflowStatus == "" {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgRequired, "workflowStatus")))
+		return
+	}
+	if !(client.IsOwner() || permissions.HasMinRole(client.Role(), permissions.RoleAdmin)) {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrUnauthorized, "workflow update is admin/debug only; use workflow.transition"))
+		return
+	}
+
+	task, err := m.teamStore.GetTask(ctx, taskID)
+	if err != nil {
+		if errors.Is(err, store.ErrTaskNotFound) {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound, i18n.T(locale, i18n.MsgNotFound, "task", "")))
+		} else {
+			slog.Warn("teams.tasks.workflow.update get failed", "task_id", taskID, "error", err)
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		}
+		return
+	}
+	if task.TeamID != teamID {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound, i18n.T(locale, i18n.MsgNotFound, "task", "")))
+		return
+	}
+
+	metadata := make(map[string]any, len(task.Metadata)+7)
+	for k, v := range task.Metadata {
+		metadata[k] = v
+	}
+	metadata["workflowStatus"] = params.WorkflowStatus
+	if params.PMApproved != nil {
+		metadata["pmApproved"] = *params.PMApproved
+	}
+	if params.ArchitectureApproved != nil {
+		metadata["architectureApproved"] = *params.ArchitectureApproved
+	}
+	if params.Repo != "" {
+		metadata["repo"] = params.Repo
+	}
+	if params.BaseBranch != "" {
+		metadata["baseBranch"] = params.BaseBranch
+	}
+	if params.BranchName != "" {
+		metadata["branchName"] = params.BranchName
+	}
+	if params.MergeRequestURL != nil {
+		metadata["mergeRequestUrl"] = *params.MergeRequestURL
+	}
+	if params.ArchitecturePackage != nil {
+		metadata["architecturePackage"] = params.ArchitecturePackage
+	}
+
+	if err := m.teamStore.UpdateTask(ctx, taskID, map[string]any{"metadata": metadata}); err != nil {
+		slog.Warn("teams.tasks.workflow.update failed", "task_id", taskID, "error", err)
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		return
+	}
+
+	updatedTask, err := m.teamStore.GetTask(ctx, taskID)
+	if err != nil {
+		slog.Warn("teams.tasks.workflow.update reload failed", "task_id", taskID, "error", err)
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		return
+	}
+
+	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{"task": updatedTask}))
+
+	if m.msgBus != nil {
+		m.msgBus.Broadcast(taskBusEvent(protocol.EventTeamTaskUpdated, protocol.TeamTaskEventPayload{
+			TeamID:    teamID.String(),
+			TaskID:    taskID.String(),
+			TaskNumber: updatedTask.TaskNumber,
+			Subject:   updatedTask.Subject,
+			Status:    updatedTask.Status,
+			UserID:    client.UserID(),
+			Channel:   updatedTask.Channel,
+			ChatID:    updatedTask.ChatID,
+			Timestamp: taskNowUTC(),
+			ActorType: "human",
+			ActorID:   client.UserID(),
+		}))
+	}
+}
+
+// --- Task Assign User (human developer) ---
+
+type taskAssignUserParams struct {
+	TeamID         string `json:"teamId"`
+	TaskID         string `json:"taskId"`
+	AssigneeUserID string `json:"assigneeUserId"`
+	Repo           string `json:"repo"`
+	BaseBranch     string `json:"baseBranch"`
+	BranchName     string `json:"branchName"`
+}
+
+func (m *TeamsMethods) handleTaskAssignUser(ctx context.Context, client *gateway.Client, req *protocol.RequestFrame) {
+	var params taskAssignUserParams
+	locale, ok := m.parseTaskParams(ctx, client, req, &params)
+	if !ok {
+		return
+	}
+
+	teamID, err := uuid.Parse(params.TeamID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgInvalidID, "teamId")))
+		return
+	}
+	taskID, err := uuid.Parse(params.TaskID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgInvalidID, "taskId")))
+		return
+	}
+
+	task, err := m.teamStore.GetTask(ctx, taskID)
+	if err != nil {
+		if errors.Is(err, store.ErrTaskNotFound) {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound, i18n.T(locale, i18n.MsgNotFound, "task", "")))
+		} else {
+			slog.Warn("teams.tasks.assign-user get failed", "task_id", taskID, "error", err)
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		}
+		return
+	}
+	if task.TeamID != teamID {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound, i18n.T(locale, i18n.MsgNotFound, "task", "")))
+		return
+	}
+
+	metadata := make(map[string]any, len(task.Metadata)+7)
+	for k, v := range task.Metadata {
+		metadata[k] = v
+	}
+	if params.AssigneeUserID != "" {
+		metadata["assigneeUserId"] = params.AssigneeUserID
+	}
+	if params.Repo != "" {
+		metadata["repo"] = params.Repo
+	}
+	if params.BaseBranch != "" {
+		metadata["baseBranch"] = params.BaseBranch
+	}
+	if params.BranchName != "" {
+		metadata["branchName"] = params.BranchName
+	}
+
+	pmApproved, _ := task.Metadata["pmApproved"].(bool)
+	archApproved, _ := task.Metadata["architectureApproved"].(bool)
+	if pmApproved && archApproved {
+		metadata["workflowStatus"] = "READY_FOR_DEV"
+	}
+
+	updates := map[string]any{"metadata": metadata}
+	if params.AssigneeUserID != "" {
+		updates["assignee_user_id"] = params.AssigneeUserID
+	}
+
+	if err := m.teamStore.UpdateTask(ctx, taskID, updates); err != nil {
+		slog.Warn("teams.tasks.assign-user failed", "task_id", taskID, "error", err)
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		return
+	}
+
+	updatedTask, err := m.teamStore.GetTask(ctx, taskID)
+	if err != nil {
+		slog.Warn("teams.tasks.assign-user reload failed", "task_id", taskID, "error", err)
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		return
+	}
+
+	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{"task": updatedTask}))
+
+	if m.msgBus != nil {
+		m.msgBus.Broadcast(taskBusEvent(protocol.EventTeamTaskUpdated, protocol.TeamTaskEventPayload{
+			TeamID:     teamID.String(),
+			TaskID:     taskID.String(),
+			TaskNumber: updatedTask.TaskNumber,
+			Subject:    updatedTask.Subject,
+			Status:     updatedTask.Status,
+			UserID:     client.UserID(),
+			Channel:    updatedTask.Channel,
+			ChatID:     updatedTask.ChatID,
+			Timestamp:  taskNowUTC(),
+			ActorType:  "human",
+			ActorID:    client.UserID(),
+		}))
+	}
+}
+
+// --- Task Children (list subtasks for a parent task) ---
+
+type taskChildrenParams struct {
+	TeamID       string `json:"teamId"`
+	ParentTaskID string `json:"parentTaskId"`
+}
+
+func (m *TeamsMethods) handleTaskChildren(ctx context.Context, client *gateway.Client, req *protocol.RequestFrame) {
+	var params taskChildrenParams
+	locale, ok := m.parseTaskParams(ctx, client, req, &params)
+	if !ok {
+		return
+	}
+
+	teamID, err := uuid.Parse(params.TeamID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgInvalidID, "teamId")))
+		return
+	}
+	parentTaskID, err := uuid.Parse(params.ParentTaskID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgInvalidID, "parentTaskId")))
+		return
+	}
+
+	parentTask, err := m.teamStore.GetTask(ctx, parentTaskID)
+	if err != nil {
+		if errors.Is(err, store.ErrTaskNotFound) {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound, i18n.T(locale, i18n.MsgNotFound, "task", "")))
+		} else {
+			slog.Warn("teams.tasks.children get parent failed", "task_id", parentTaskID, "error", err)
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		}
+		return
+	}
+	if parentTask.TeamID != teamID {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound, i18n.T(locale, i18n.MsgNotFound, "task", "")))
+		return
+	}
+
+	children, err := m.teamStore.ListTasksByParent(ctx, parentTaskID, teamID, 50)
+	if err != nil {
+		slog.Warn("teams.tasks.children failed", "parent_id", parentTaskID, "error", err)
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		return
+	}
+	if children == nil {
+		children = []store.TeamTaskData{}
+	}
+
+	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{
+		"tasks": children,
+		"count": len(children),
+	}))
 }
 
 // --- Task Assign ---
@@ -436,4 +713,212 @@ func (m *TeamsMethods) dispatchTaskToAgent(ctx context.Context, task *store.Team
 		"agent_key", ag.AgentKey,
 		"team_id", teamID,
 	)
+}
+
+// --- Workflow Transition (action-based with permission validation) ---
+
+type workflowTransitionParams struct {
+	TeamID  string         `json:"teamId"`
+	TaskID  string         `json:"taskId"`
+	Action  string         `json:"action"`
+	Comment string         `json:"comment"`
+	Payload map[string]any `json:"payload"`
+}
+
+func (m *TeamsMethods) handleWorkflowTransition(ctx context.Context, client *gateway.Client, req *protocol.RequestFrame) {
+	var params workflowTransitionParams
+	locale, ok := m.parseTaskParams(ctx, client, req, &params)
+	if !ok {
+		return
+	}
+
+	teamID, err := uuid.Parse(params.TeamID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgInvalidID, "teamId")))
+		return
+	}
+	taskID, err := uuid.Parse(params.TaskID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgInvalidID, "taskId")))
+		return
+	}
+	if params.Action == "" {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgRequired, "action")))
+		return
+	}
+
+	task, err := m.teamStore.GetTask(ctx, taskID)
+	if err != nil {
+		if errors.Is(err, store.ErrTaskNotFound) {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound, i18n.T(locale, i18n.MsgNotFound, "task", "")))
+		} else {
+			slog.Warn("teams.tasks.workflow.transition get failed", "task_id", taskID, "error", err)
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		}
+		return
+	}
+	if task.TeamID != teamID {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound, i18n.T(locale, i18n.MsgNotFound, "task", "")))
+		return
+	}
+
+	team, err := m.teamStore.GetTeam(ctx, teamID)
+	if err != nil {
+		slog.Warn("teams.tasks.workflow.transition get team failed", "team_id", teamID, "error", err)
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		return
+	}
+
+	userID := client.UserID()
+	workflowRoles := resolveWorkflowRoles(team, userID)
+	isOwner := client.IsOwner()
+	isAdmin := isOwner || permissions.HasMinRole(client.Role(), permissions.RoleAdmin)
+
+	metadata := task.Metadata
+	if metadata == nil {
+		metadata = map[string]any{}
+	}
+	currentWorkflowStatus, _ := metadata["workflowStatus"].(string)
+	if currentWorkflowStatus == "" {
+		currentWorkflowStatus = "DRAFT"
+	}
+	taskType, _ := metadata["taskType"].(string)
+	if taskType == "" {
+		taskType = "parent"
+	}
+	currentReviewStatus, _ := metadata["reviewStatus"].(string)
+	if currentReviewStatus == "" {
+		currentReviewStatus = "PENDING"
+	}
+	discipline, _ := metadata["discipline"].(string)
+	assigneeUserID, _ := metadata["assigneeUserId"].(string)
+	reviewerUserID, _ := metadata["reviewerUserId"].(string)
+
+	actor := workflowActorContext{UserID: userID, SystemRole: string(client.Role()), TeamRole: string(teamRoleFromSettings(team, userID)), WorkflowRoles: workflowRoles, IsOwner: isOwner, IsAdmin: isAdmin}
+	rule, err := validateTransition(taskType, currentWorkflowStatus, currentReviewStatus, params.Action, isOwner, isAdmin, workflowRoles)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, err.Error()))
+		return
+	}
+	if err := validateWorkflowActor(taskType, params.Action, metadata, actor); err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrUnauthorized, err.Error()))
+		return
+	}
+	if err := validateWorkflowPayload(taskType, params.Action, metadata, params.Payload, params.Comment); err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, err.Error()))
+		return
+	}
+
+	if taskType == "architecture_review_subtask" {
+		if err := validateDisciplineGuard(discipline, workflowRoles, isOwner, isAdmin); err != nil {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, err.Error()))
+			return
+		}
+		if err := validateReviewerGuard(reviewerUserID, userID, isOwner, isAdmin); err != nil {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, err.Error()))
+			return
+		}
+	}
+
+	if taskType == "implementation_subtask" && (params.Action == "claim_task" || params.Action == "approve_coding" || params.Action == "start_testing" || params.Action == "attach_mr") {
+		if err := validateAssigneeGuard(assigneeUserID, userID, isOwner, isAdmin); err != nil {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, err.Error()))
+			return
+		}
+	}
+
+	newMeta := make(map[string]any, len(metadata)+5)
+	for k, v := range metadata {
+		newMeta[k] = v
+	}
+	newMeta["workflowStatus"] = rule.nextWorkflowStatus
+	if rule.reviewStatus != "" {
+		newMeta["reviewStatus"] = rule.reviewStatus
+		newMeta["reviewedBy"] = userID
+		newMeta["reviewedAt"] = taskNowUTC()
+	}
+	if params.Comment != "" {
+		newMeta["reviewComment"] = params.Comment
+	}
+	if rule.codingPlanReady != nil {
+		newMeta["codingPlanReady"] = *rule.codingPlanReady
+	}
+	if params.Action == "reopen" {
+		newMeta["reopenReason"] = params.Payload["reopenReason"]
+		newMeta["approvedByHuman"] = params.Payload["approvedByHuman"]
+		newMeta["reopen"] = params.Payload["reopen"]
+	}
+
+	if taskType == "architecture_review_subtask" && params.Action == "request_architecture_changes" {
+		parentIDStr, _ := metadata["parentTaskId"].(string)
+		if parentIDStr != "" {
+			if parentID, err2 := uuid.Parse(parentIDStr); err2 == nil {
+				if parentTask, err2 := m.teamStore.GetTask(ctx, parentID); err2 == nil && parentTask.TeamID == teamID {
+					parentMeta := make(map[string]any, len(parentTask.Metadata)+3)
+					for k, v := range parentTask.Metadata {
+						parentMeta[k] = v
+					}
+					parentMeta["workflowStatus"] = "ARCHITECTURE_REQUESTED"
+					parentMeta["architectureApproved"] = false
+					_ = m.teamStore.UpdateTask(ctx, parentID, map[string]any{"metadata": parentMeta})
+				}
+			}
+		}
+	}
+
+	if err := m.teamStore.UpdateTask(ctx, taskID, map[string]any{"metadata": newMeta}); err != nil {
+		slog.Warn("teams.tasks.workflow.transition update failed", "task_id", taskID, "error", err)
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		return
+	}
+
+	if eventStore, ok := m.teamStore.(store.TaskCommentStore); ok {
+		data, _ := json.Marshal(map[string]any{
+			"action":                 params.Action,
+			"previousWorkflowStatus": currentWorkflowStatus,
+			"newWorkflowStatus":      rule.nextWorkflowStatus,
+			"actorUserId":            userID,
+			"comment":                params.Comment,
+			"timestamp":              time.Now().UTC().Format(time.RFC3339),
+		})
+		_ = eventStore.RecordTaskEvent(ctx, &store.TeamTaskEventData{
+			ID:        uuid.New(),
+			TaskID:    taskID,
+			EventType: "workflow.transition",
+			ActorType: "human",
+			ActorID:   userID,
+			Data:      data,
+			CreatedAt: time.Now().UTC(),
+		})
+	}
+
+	updatedTask, err := m.teamStore.GetTask(ctx, taskID)
+	if err != nil {
+		slog.Warn("teams.tasks.workflow.transition reload failed", "task_id", taskID, "error", err)
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		return
+	}
+
+	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{
+		"task":                   updatedTask,
+		"previousWorkflowStatus": currentWorkflowStatus,
+		"newWorkflowStatus":      rule.nextWorkflowStatus,
+		"action":                 params.Action,
+	}))
+
+	if m.msgBus != nil {
+		m.msgBus.Broadcast(taskBusEvent(protocol.EventTeamTaskUpdated, protocol.TeamTaskEventPayload{
+			TeamID:     teamID.String(),
+			TaskID:     taskID.String(),
+			TaskNumber: updatedTask.TaskNumber,
+			Subject:    updatedTask.Subject,
+			Status:     updatedTask.Status,
+			UserID:     userID,
+			Channel:    updatedTask.Channel,
+			ChatID:     updatedTask.ChatID,
+			Timestamp:  taskNowUTC(),
+			ActorType:  "human",
+			ActorID:    userID,
+		}))
+	}
 }

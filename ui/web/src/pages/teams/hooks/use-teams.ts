@@ -144,6 +144,95 @@ export function useTeams() {
     [ws],
   );
 
+  const updateTaskWorkflow = useCallback(
+    async (
+      teamId: string,
+      taskId: string,
+      params: {
+        workflowStatus: string;
+        pmApproved?: boolean;
+        architectureApproved?: boolean;
+        repo?: string;
+        baseBranch?: string;
+        branchName?: string;
+        mergeRequestUrl?: string | null;
+        architecturePackage?: Record<string, unknown>;
+      },
+    ) => {
+      const res = await ws.call<{ task: TeamTaskData }>(Methods.TEAMS_TASK_WORKFLOW_UPDATE, {
+        teamId,
+        taskId,
+        ...params,
+      });
+      return res.task;
+    },
+    [ws],
+  );
+
+  const transitionTaskWorkflow = useCallback(
+    async (
+      teamId: string,
+      taskId: string,
+      action: string,
+      comment?: string,
+      payload?: Record<string, unknown>,
+    ) => {
+      const res = await ws.call<{ task: TeamTaskData; previousWorkflowStatus: string; newWorkflowStatus: string; action: string }>(
+        Methods.TEAMS_TASK_WORKFLOW_TRANSITION,
+        { teamId, taskId, action, comment, payload },
+      );
+      return res;
+    },
+    [ws],
+  );
+
+  const assignUser = useCallback(
+    async (
+      teamId: string,
+      taskId: string,
+      params: {
+        assigneeUserId: string;
+        repo?: string;
+        baseBranch?: string;
+        branchName?: string;
+      },
+    ) => {
+      const res = await ws.call<{ task: TeamTaskData }>(Methods.TEAMS_TASK_ASSIGN_USER, {
+        teamId,
+        taskId,
+        ...params,
+      });
+      return res.task;
+    },
+    [ws],
+  );
+
+  const getTaskChildren = useCallback(
+    async (teamId: string, parentTaskId: string) => {
+      const res = await ws.call<{ tasks: TeamTaskData[]; count: number }>(
+        Methods.TEAMS_TASK_CHILDREN,
+        { teamId, parentTaskId },
+      );
+      return res;
+    },
+    [ws],
+  );
+
+  const workflowTransition = useCallback(
+    async (
+      teamId: string,
+      taskId: string,
+      params: { action: string; comment?: string; payload?: Record<string, unknown> },
+    ) => {
+      const res = await ws.call<{ task: TeamTaskData; previousWorkflowStatus: string; newWorkflowStatus: string; action: string }>(
+        Methods.TEAMS_TASK_WORKFLOW_TRANSITION,
+        { teamId, taskId, ...params },
+      );
+      return res;
+    },
+    [ws],
+  );
+
   const addTaskComment = useCallback(
     async (taskId: string, content: string, teamId?: string) => {
       await ws.call(Methods.TEAMS_TASK_COMMENT, { teamId, taskId, content });
@@ -271,7 +360,7 @@ export function useTeams() {
 
   return {
     teams, loading, load, createTeam, deleteTeam, getTeam, getTeamTasks, getTeamScopes,
-    getTaskDetail, getTaskLight, approveTask, rejectTask, addTaskComment, getTaskComments, getTaskEvents,
+    getTaskDetail, getTaskLight, approveTask, rejectTask, updateTaskWorkflow, transitionTaskWorkflow, workflowTransition, assignUser, getTaskChildren, addTaskComment, getTaskComments, getTaskEvents,
     createTask, deleteTask, deleteTasksBulk, assignTask,
     addMember, removeMember, updateTeam,
   };

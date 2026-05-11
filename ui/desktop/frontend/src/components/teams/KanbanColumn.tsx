@@ -7,9 +7,11 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
   pending: 'Pending',
   blocked: 'Blocked',
   in_progress: 'In Progress',
+  in_review: 'In Review',
   completed: 'Completed',
   failed: 'Failed',
   cancelled: 'Cancelled',
+  stale: 'Stale',
 }
 
 interface KanbanColumnProps {

@@ -310,6 +310,33 @@ func (s *PGTeamStore) GetTasksByIDs(ctx context.Context, ids []uuid.UUID) ([]sto
 	return scanTaskRowsJoined(rows)
 }
 
+func (s *PGTeamStore) ListTasksByParent(ctx context.Context, parentID, teamID uuid.UUID, limit int) ([]store.TeamTaskData, error) {
+	if limit <= 0 {
+		limit = maxListTasksRows
+	}
+	args := []any{parentID, teamID, limit}
+	tenantWhere := ""
+	if !store.IsCrossTenant(ctx) {
+		tid := store.TenantIDFromContext(ctx)
+		if tid == uuid.Nil {
+			return nil, fmt.Errorf("tenant_id required")
+		}
+		tenantWhere = fmt.Sprintf(" AND t.tenant_id = $%d", len(args)+1)
+		args = append(args, tid)
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT `+taskSelectCols+`
+		 `+taskJoinClause+`
+		 WHERE t.parent_id = $1 AND t.team_id = $2`+tenantWhere+`
+		 ORDER BY t.created_at
+		 LIMIT $3`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanTaskRowsJoined(rows)
+}
+
 func (s *PGTeamStore) SearchTasks(ctx context.Context, teamID uuid.UUID, query string, limit int, userID string) ([]store.TeamTaskData, error) {
 	if limit <= 0 {
 		limit = 20

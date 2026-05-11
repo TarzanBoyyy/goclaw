@@ -243,6 +243,7 @@ func isAdminMethod(method string) bool {
 		protocol.MethodTeamsMembersRemove,
 		protocol.MethodTeamsTaskDelete,
 		protocol.MethodTeamsTaskDeleteBulk,
+		protocol.MethodTeamsTaskWorkflowUpdate,
 
 		// Tenants — write paths.
 		"tenants.create",
@@ -305,6 +306,9 @@ func isWriteMethod(method string) bool {
 		protocol.MethodTeamsTaskComment,
 		protocol.MethodTeamsTaskCreate,
 		protocol.MethodTeamsTaskAssign,
+		protocol.MethodTeamsTaskAssignUser,
+		protocol.MethodTeamsTaskChildren,
+		protocol.MethodTeamsTaskWorkflowTransition,
 		protocol.MethodTeamsWorkspaceDelete,
 		protocol.MethodHooksTest,
 		protocol.MethodPairingRequest,

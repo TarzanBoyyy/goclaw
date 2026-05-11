@@ -286,6 +286,34 @@ func (s *SQLiteTeamStore) GetTasksByIDs(ctx context.Context, ids []uuid.UUID) ([
 	return scanTaskRowsJoined(rows)
 }
 
+func (s *SQLiteTeamStore) ListTasksByParent(ctx context.Context, parentID, teamID uuid.UUID, limit int) ([]store.TeamTaskData, error) {
+	if limit <= 0 {
+		limit = maxListTasksRows
+	}
+	args := []any{parentID, teamID}
+	tenantWhere := ""
+	if !store.IsCrossTenant(ctx) {
+		tid := store.TenantIDFromContext(ctx)
+		if tid == uuid.Nil {
+			return nil, fmt.Errorf("tenant_id required")
+		}
+		tenantWhere = " AND t.tenant_id = ?"
+		args = append(args, tid)
+	}
+	args = append(args, limit)
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT `+taskSelectCols+`
+		 `+taskJoinClause+`
+		 WHERE t.parent_id = ? AND t.team_id = ?`+tenantWhere+`
+		 ORDER BY t.created_at
+		 LIMIT ?`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanTaskRowsJoined(rows)
+}
+
 // SearchTasks uses LIKE-based search (SQLite has no tsvector/FTS without extension).
 func (s *SQLiteTeamStore) SearchTasks(ctx context.Context, teamID uuid.UUID, query string, limit int, userID string) ([]store.TeamTaskData, error) {
 	if limit <= 0 {

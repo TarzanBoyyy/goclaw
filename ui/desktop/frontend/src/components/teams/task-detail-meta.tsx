@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { MarkdownRenderer } from '../chat/MarkdownRenderer'
 import { IconChevronDown, IconDocument, IconCheckCircle } from '../common/Icons'
 import { getApiClient } from '../../lib/api'
-import { STATUS_BADGE, PRIORITY_BADGE, isTaskLocked, TERMINAL_STATUSES } from '../../types/team'
+import { STATUS_BADGE, PRIORITY_BADGE, isTaskLocked, TERMINAL_STATUSES, getEngineeringWorkflowStatus, formatEngineeringWorkflowStatus } from '../../types/team'
 import type { TeamTaskData, TeamMemberData, TeamTaskAttachment } from '../../types/team'
 
 /** Human-readable file size */
@@ -62,6 +62,8 @@ export function TaskDetailBody({ task, members, attachments }: TaskDetailBodyPro
   const locked = isTaskLocked(task)
   const isTerminal = TERMINAL_STATUSES.has(task.status)
   const member = task.owner_agent_id ? members.find((m) => m.agent_id === task.owner_agent_id) : undefined
+  const workflowStatus = getEngineeringWorkflowStatus(task)
+  const architecturePackage = task.metadata?.architecturePackage
 
   return (
     <>
@@ -125,7 +127,36 @@ export function TaskDetailBody({ task, members, attachments }: TaskDetailBodyPro
         {task.updated_at && (
           <MetaItem label={t('updated', 'Updated')}>{new Date(task.updated_at).toLocaleString()}</MetaItem>
         )}
+        <MetaItem label={t('workflowStatus', 'Workflow Status')}>{formatEngineeringWorkflowStatus(workflowStatus)}</MetaItem>
+        <MetaItem label={t('pmApproved', 'PM Approved')}>{task.metadata?.pmApproved ? 'Yes' : 'No'}</MetaItem>
+        <MetaItem label={t('architectureApproved', 'Architecture Approved')}>{task.metadata?.architectureApproved ? 'Yes' : 'No'}</MetaItem>
+        {task.metadata?.repo && <MetaItem label={t('repo', 'Repo')}>{task.metadata.repo}</MetaItem>}
+        {task.metadata?.baseBranch && <MetaItem label={t('baseBranch', 'Base Branch')}>{task.metadata.baseBranch}</MetaItem>}
+        {task.metadata?.branchName && <MetaItem label={t('branchName', 'Branch Name')}>{task.metadata.branchName}</MetaItem>}
+        {task.metadata?.mergeRequestUrl && (
+          <MetaItem label={t('mergeRequestUrl', 'Merge Request')}>
+            <a href={task.metadata.mergeRequestUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline break-all">{task.metadata.mergeRequestUrl}</a>
+          </MetaItem>
+        )}
+        {task.assignee_user_id && <MetaItem label={t('assignee', 'Assignee')}>{task.assignee_user_id}</MetaItem>}
       </dl>
+
+      {architecturePackage && (
+        <CollapsibleSection title={t('architecturePackage', 'Architecture Package')} icon={<IconDocument />} defaultOpen={false}>
+          <dl className="grid grid-cols-1 gap-y-3">
+            {architecturePackage.backendApiDesign && <MetaItem label={t('backendApiDesign', 'Backend API Design')}>{architecturePackage.backendApiDesign}</MetaItem>}
+            {architecturePackage.frontendDesign && <MetaItem label={t('frontendDesign', 'Frontend Design')}>{architecturePackage.frontendDesign}</MetaItem>}
+            {architecturePackage.databaseChanges && <MetaItem label={t('databaseChanges', 'Database Changes')}>{architecturePackage.databaseChanges}</MetaItem>}
+            {architecturePackage.testCases && architecturePackage.testCases.length > 0 && (
+              <MetaItem label={t('testCases', 'Test Cases')}>
+                <div className="space-y-1">
+                  {architecturePackage.testCases.map((testCase, idx) => <div key={`${idx}-${testCase}`}>{testCase}</div>)}
+                </div>
+              </MetaItem>
+            )}
+          </dl>
+        </CollapsibleSection>
+      )}
 
       {/* Blocked by */}
       {task.blocked_by && task.blocked_by.length > 0 && (

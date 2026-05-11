@@ -30,11 +30,17 @@ interface TaskListProps {
   deleteTask?: (teamId: string, taskId: string) => Promise<void>;
   deleteTasksBulk?: (teamId: string, taskIds: string[]) => Promise<number>;
   addTaskComment?: (teamId: string, taskId: string, content: string) => Promise<void>;
+  updateTaskWorkflow?: (teamId: string, taskId: string, params: {
+    action: string;
+    comment?: string;
+    payload?: Record<string, unknown>;
+  }) => Promise<TeamTaskData>;
+  onTaskUpdated?: (task: TeamTaskData) => void;
 }
 
 export function TaskList({
   tasks, loading, teamId, members, isTeamV2, emojiLookup,
-  getTaskDetail, deleteTask, deleteTasksBulk, addTaskComment,
+  getTaskDetail, deleteTask, deleteTasksBulk, addTaskComment, updateTaskWorkflow, onTaskUpdated,
 }: TaskListProps) {
   const { t } = useTranslation("teams");
   const [selectedTask, setSelectedTask] = useState<TeamTaskData | null>(null);
@@ -278,6 +284,8 @@ export function TaskList({
             getTaskDetail={getTaskDetail}
             deleteTask={deleteTask}
             onAddComment={addTaskComment}
+            updateTaskWorkflow={updateTaskWorkflow}
+            onTaskUpdated={onTaskUpdated}
             taskLookup={taskLookup}
             memberLookup={memberLookup}
             emojiLookup={emojiLookup}

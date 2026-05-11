@@ -226,6 +226,7 @@ type TaskStore interface {
 	CreateTask(ctx context.Context, task *TeamTaskData) error
 	UpdateTask(ctx context.Context, taskID uuid.UUID, updates map[string]any) error
 	ListTasks(ctx context.Context, teamID uuid.UUID, orderBy string, statusFilter string, userID string, channel string, chatID string, limit int, offset int) ([]TeamTaskData, error)
+	ListTasksByParent(ctx context.Context, parentID, teamID uuid.UUID, limit int) ([]TeamTaskData, error)
 	GetTask(ctx context.Context, taskID uuid.UUID) (*TeamTaskData, error)
 	GetTasksByIDs(ctx context.Context, ids []uuid.UUID) ([]TeamTaskData, error)
 	SearchTasks(ctx context.Context, teamID uuid.UUID, query string, limit int, userID string) ([]TeamTaskData, error)

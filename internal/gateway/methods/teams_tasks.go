@@ -54,6 +54,10 @@ func (m *TeamsMethods) RegisterTasks(router *gateway.MethodRouter) {
 	router.Register(protocol.MethodTeamsTaskComments, m.handleTaskComments)
 	router.Register(protocol.MethodTeamsTaskEvents, m.handleTaskEvents)
 	router.Register(protocol.MethodTeamsTaskCreate, m.handleTaskCreate)
+	router.Register(protocol.MethodTeamsTaskWorkflowUpdate, m.handleTaskWorkflowUpdate)
+	router.Register(protocol.MethodTeamsTaskWorkflowTransition, m.handleWorkflowTransition)
+	router.Register(protocol.MethodTeamsTaskAssignUser, m.handleTaskAssignUser)
+	router.Register(protocol.MethodTeamsTaskChildren, m.handleTaskChildren)
 	router.Register(protocol.MethodTeamsTaskDelete, m.handleTaskDelete)
 	router.Register(protocol.MethodTeamsTaskDeleteBulk, m.handleTaskDeleteBulk)
 	router.Register(protocol.MethodTeamsTaskAssign, m.handleTaskAssign)
@@ -456,5 +460,5 @@ type taskCreateParams struct {
 	AssignTo    string `json:"assignTo"` // optional agent UUID — assign immediately after creation
 	Channel     string `json:"channel"`  // optional scope — defaults to "dashboard"
 	ChatID      string `json:"chatId"`   // optional scope — defaults to teamID
+	Metadata    map[string]any `json:"metadata"`
 }
-

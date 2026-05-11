@@ -18,6 +18,7 @@ export interface TaskCreateParams {
   description?: string
   priority?: number
   assignee?: string
+  metadata?: Record<string, unknown>
 }
 
 export interface ActiveTaskResponse {
@@ -71,6 +72,22 @@ export const teamService = {
 
   createTask(teamId: string, params: TaskCreateParams): Promise<TeamTaskData> {
     return getWsClient().call('teams.tasks.create', { teamId, ...params }) as Promise<TeamTaskData>
+  },
+
+  transitionTaskWorkflow(
+    teamId: string,
+    taskId: string,
+    params: {
+      action: string
+      comment?: string
+      payload?: Record<string, unknown>
+    }
+  ): Promise<{ task: TeamTaskData; previousWorkflowStatus: string; newWorkflowStatus: string; action: string }> {
+    return getWsClient().call('teams.tasks.workflow.transition', {
+      teamId,
+      taskId,
+      ...params,
+    }) as Promise<{ task: TeamTaskData; previousWorkflowStatus: string; newWorkflowStatus: string; action: string }>
   },
 
   assignTask(teamId: string, taskId: string, agentKey: string): Promise<TeamTaskData> {

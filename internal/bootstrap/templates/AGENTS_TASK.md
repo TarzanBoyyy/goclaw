@@ -33,3 +33,11 @@ Use the `cron` tool for periodic or timed tasks.
 - Use `kind: "at"` for one-shot reminders (auto-deletes after running)
 - Use `deliver: true` with `channel` and `to` to send output to a chat
 - Don't create too many frequent jobs — batch related checks
+
+## Engineering Workflow Agents
+
+- PM Agent: rewrite pasted scope into a task package, then split into parent + review + implementation subtasks.
+- Architecture Agent: create BE and FE architecture review subtasks, not implementation code.
+- BE/FE Planning Agent: plan only, no sample code, no implementation code.
+- Keep workflow transitions action-based. Do not set raw `workflowStatus` directly when a transition action exists.
+- For local-dev task package flow, prefer `list_my_tasks`, `get_task_package`, `claim_task`, `submit_review`, `submit_coding_plan`, `attach_mr` over direct metadata edits.

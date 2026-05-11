@@ -5,6 +5,7 @@ import { toast } from "@/stores/use-toast-store";
 import { buildTaskLookup, buildMemberLookup, buildEmojiLookup } from "./board-utils";
 import { BoardToolbar } from "./board-toolbar";
 import { KanbanBoard } from "./kanban-board";
+import { EngineeringTaskBoard } from "../engineering-task-board";
 import { TaskList } from "../task-sections";
 
 const TaskDetailDialog = lazy(() =>
@@ -27,15 +28,21 @@ interface BoardContainerProps {
   getTeamTasks: (teamId: string, status?: string, channel?: string, chatId?: string) => Promise<{ tasks: TeamTaskData[]; count: number }>;
   getTaskDetail: (teamId: string, taskId: string) => Promise<{ task: TeamTaskData; comments: TeamTaskComment[]; events: TeamTaskEvent[]; attachments: TeamTaskAttachment[] }>;
   getTaskLight: (teamId: string, taskId: string) => Promise<TeamTaskData>;
+  getTaskChildren?: (teamId: string, parentTaskId: string) => Promise<{ tasks: TeamTaskData[]; count: number }>;
   deleteTask?: (teamId: string, taskId: string) => Promise<void>;
   deleteTasksBulk?: (teamId: string, taskIds: string[]) => Promise<number>;
   addTaskComment?: (teamId: string, taskId: string, content: string) => Promise<void>;
+  updateTaskWorkflow?: (teamId: string, taskId: string, params: {
+    action: string;
+    comment?: string;
+    payload?: Record<string, unknown>;
+  }) => Promise<TeamTaskData>;
   onWorkspace?: () => void;
 }
 
 export const BoardContainer = memo(function BoardContainer({
   teamId, members, scopes, isTeamV2,
-  getTeamTasks, getTaskDetail, getTaskLight, deleteTask, deleteTasksBulk, addTaskComment, onWorkspace,
+  getTeamTasks, getTaskDetail, getTaskLight, getTaskChildren, deleteTask, deleteTasksBulk, addTaskComment, updateTaskWorkflow, onWorkspace,
 }: BoardContainerProps) {
   const { t } = useTranslation("teams");
   const viewMode = useBoardStore((s) => s.viewMode);
@@ -46,13 +53,19 @@ export const BoardContainer = memo(function BoardContainer({
   const [selectedTask, setSelectedTask] = useState<TeamTaskData | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [singleDeleting, setSingleDeleting] = useState(false);
+  const [engineeringTaskTypeFilter, setEngineeringTaskTypeFilter] = useState<string>("all");
+  const [engineeringDisciplineFilter, setEngineeringDisciplineFilter] = useState<string>("all");
+  const [engineeringWorkflowFilter, setEngineeringWorkflowFilter] = useState<string>("all");
 
-  const { tasks, initialized, refreshing, load } = useBoardTasks({
+  const effectiveStatusFilter = viewMode === "engineering" ? "all" : statusFilter;
+  const effectiveScope = viewMode === "engineering" ? null : selectedScope;
+
+  const { tasks, initialized, refreshing, load, upsertTask } = useBoardTasks({
     teamId,
     getTeamTasks,
     getTaskLight,
-    statusFilter,
-    selectedScope,
+    statusFilter: effectiveStatusFilter,
+    selectedScope: effectiveScope,
   });
 
   // Lookups for name resolution
@@ -60,12 +73,25 @@ export const BoardContainer = memo(function BoardContainer({
   const memberLookup = useMemo(() => buildMemberLookup(members), [members]);
   const emojiLookup = useMemo(() => buildEmojiLookup(members), [members]);
 
+  const engineeringTasks = useMemo(() => {
+    return tasks.filter((task) => {
+      const metadata = task.metadata ?? {};
+      const workflowStatus = metadata.workflowStatus ?? "DRAFT";
+      const taskType = metadata.taskType ?? "parent";
+      const discipline = metadata.discipline ?? "fullstack";
+      if (engineeringWorkflowFilter !== "all" && workflowStatus !== engineeringWorkflowFilter) return false;
+      if (engineeringTaskTypeFilter !== "all" && taskType !== engineeringTaskTypeFilter) return false;
+      if (engineeringDisciplineFilter !== "all" && discipline !== engineeringDisciplineFilter) return false;
+      return true;
+    });
+  }, [tasks, engineeringTaskTypeFilter, engineeringDisciplineFilter, engineeringWorkflowFilter]);
+
   useEffect(() => { load(); }, [load]);
 
   // Re-fetch when filters change
   useEffect(() => {
     if (initialized) load();
-  }, [statusFilter, selectedScope]);  
+  }, [statusFilter, selectedScope, viewMode, initialized, load]);
 
   // ── Callbacks for children ──
 
@@ -73,10 +99,20 @@ export const BoardContainer = memo(function BoardContainer({
   const handleCreateTask = useCallback(() => toast.info(t("board.createViaChat")), [t]);
   const handleTaskClick = useCallback((task: TeamTaskData) => setSelectedTask(task), []);
   const handleCloseDetail = useCallback(() => setSelectedTask(null), []);
-  const handleNavigateTask = useCallback((taskId: string) => {
+  const handleNavigateTask = useCallback(async (taskId: string) => {
     const found = tasks.find((t) => t.id === taskId);
-    if (found) setSelectedTask(found);
-  }, [tasks]);
+    if (found) {
+      setSelectedTask(found);
+      return;
+    }
+    try {
+      const fetched = await getTaskLight(teamId, taskId);
+      setSelectedTask(fetched);
+      upsertTask(fetched);
+    } catch {
+      /* ignore */
+    }
+  }, [getTaskLight, teamId, tasks, upsertTask]);
 
   const deleteTaskRef = useRef(deleteTask);
   deleteTaskRef.current = deleteTask;
@@ -110,9 +146,15 @@ export const BoardContainer = memo(function BoardContainer({
         onRefresh={handleRefresh}
         onCreateTask={handleCreateTask}
         onWorkspace={onWorkspace}
+        engineeringTaskTypeFilter={engineeringTaskTypeFilter}
+        onEngineeringTaskTypeFilter={setEngineeringTaskTypeFilter}
+        engineeringDisciplineFilter={engineeringDisciplineFilter}
+        onEngineeringDisciplineFilter={setEngineeringDisciplineFilter}
+        engineeringWorkflowFilter={engineeringWorkflowFilter}
+        onEngineeringWorkflowFilter={setEngineeringWorkflowFilter}
       />
 
-      <div className="flex flex-1 flex-col min-h-0 overflow-hidden">
+      <div className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden">
         {!initialized ? (
           <div className="py-12 text-center text-sm text-muted-foreground">{t("tasks.loading")}</div>
         ) : viewMode === "kanban" ? (
@@ -126,6 +168,8 @@ export const BoardContainer = memo(function BoardContainer({
             onTaskClick={handleTaskClick}
             onDeleteTask={deleteTask ? handleDeleteTask : undefined}
           />
+        ) : viewMode === "engineering" ? (
+          <EngineeringTaskBoard tasks={engineeringTasks} onTaskClick={handleTaskClick} taskLookup={taskLookup} memberLookup={memberLookup} emojiLookup={emojiLookup} />
         ) : (
           <TaskList
             tasks={tasks}
@@ -138,6 +182,8 @@ export const BoardContainer = memo(function BoardContainer({
             deleteTask={deleteTask}
             deleteTasksBulk={deleteTasksBulk}
             addTaskComment={addTaskComment}
+            updateTaskWorkflow={updateTaskWorkflow}
+            onTaskUpdated={upsertTask}
           />
         )}
       </div>
@@ -161,7 +207,10 @@ export const BoardContainer = memo(function BoardContainer({
             isTeamV2={isTeamV2}
             onClose={handleCloseDetail}
             getTaskDetail={getTaskDetail}
+            getTaskChildren={getTaskChildren}
             deleteTask={deleteTask}
+            updateTaskWorkflow={updateTaskWorkflow}
+            onTaskUpdated={upsertTask}
             taskLookup={taskLookup}
             memberLookup={memberLookup}
             emojiLookup={emojiLookup}

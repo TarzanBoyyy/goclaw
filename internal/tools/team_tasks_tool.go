@@ -133,6 +133,13 @@ func (t *TeamTasksTool) buildActionDescription() string {
 		"ask_user":       "- ask_user: task_id, text\n",
 		"clear_ask_user": "- clear_ask_user: task_id\n",
 		"retry":          "- retry: task_id\n",
+		"list_my_tasks":  "- list_my_tasks: no extra params\n",
+		"get_task_package": "- get_task_package: task_id\n",
+		"dev_claim":      "- dev_claim: task_id\n",
+		"dev_status_update": "- dev_status_update: task_id, workflowStatus\n",
+		"attach_mr":      "- attach_mr: task_id, mergeRequestUrl\n",
+		"submit_review": "- submit_review: task_id\n",
+		"submit_coding_plan": "- submit_coding_plan: task_id, text (plan only; no sample code)\n",
 	}
 	for _, action := range t.policy.AllowedActions() {
 		if line, ok := guide[action]; ok {
@@ -146,7 +153,17 @@ func (t *TeamTasksTool) Execute(ctx context.Context, args map[string]any) *Resul
 	action, _ := args["action"].(string)
 
 	// Edition policy guard — reject actions not allowed in this edition.
-	if !t.policy.IsAllowed(action) {
+	// Dev MCP self-service actions bypass the edition policy gate.
+	devActions := map[string]bool{
+		"list_my_tasks":    true,
+		"get_task_package": true,
+		"dev_claim":        true,
+		"dev_status_update": true,
+		"attach_mr":        true,
+		"submit_review":    true,
+		"submit_coding_plan": true,
+	}
+	if !devActions[action] && !t.policy.IsAllowed(action) {
 		return ErrorResult(fmt.Sprintf("action %q is not available in this edition", action))
 	}
 
@@ -181,6 +198,8 @@ func (t *TeamTasksTool) Execute(ctx context.Context, args map[string]any) *Resul
 		return t.executeSearch(ctx, args)
 	case "review":
 		return t.executeReview(ctx, args)
+	case "submit_review":
+		return t.executeReview(ctx, args)
 	case "comment":
 		return t.executeComment(ctx, args)
 	case "progress":
@@ -195,6 +214,18 @@ func (t *TeamTasksTool) Execute(ctx context.Context, args map[string]any) *Resul
 		return t.executeClearAskUser(ctx, args)
 	case "retry":
 		return t.executeRetry(ctx, args)
+	case "list_my_tasks":
+		return t.executeListMyTasks(ctx, args)
+	case "get_task_package":
+		return t.executeGetTaskPackage(ctx, args)
+	case "dev_claim":
+		return t.executeDevClaim(ctx, args)
+	case "dev_status_update":
+		return t.executeDevStatusUpdate(ctx, args)
+	case "attach_mr":
+		return t.executeAttachMR(ctx, args)
+	case "submit_coding_plan":
+		return t.executeSubmitCodingPlan(ctx, args)
 	default:
 		return ErrorResult(fmt.Sprintf("unknown action: %s (use list, get, create, claim, complete, cancel, search, review, comment, progress, attach, update, ask_user, clear_ask_user, or retry)", action))
 	}

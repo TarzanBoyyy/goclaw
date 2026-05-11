@@ -58,7 +58,7 @@ export function useTeamTasks() {
     }
   }, [])
 
-  const createTask = useCallback(async (teamId: string, params: { subject: string; description?: string; priority?: number; assignee?: string }) => {
+  const createTask = useCallback(async (teamId: string, params: { subject: string; description?: string; priority?: number; assignee?: string; metadata?: Record<string, unknown> }) => {
     try {
       const task = await teamService.createTask(teamId, params)
       setTasks((prev) => [task, ...prev])
@@ -111,6 +111,27 @@ export function useTeamTasks() {
     }
   }, [])
 
+  const updateTaskWorkflow = useCallback(async (
+    taskId: string,
+    params: {
+      action: string
+      comment?: string
+      payload?: Record<string, unknown>
+    }
+  ) => {
+    const teamId = activeTeamRef.current
+    if (!teamId) return
+    try {
+      const res = await teamService.transitionTaskWorkflow(teamId, taskId, params)
+      setTasks((prev) => prev.map((t) => t.id === taskId ? res.task : t))
+      toast.success('Workflow updated')
+      return res.task
+    } catch (err) {
+      toast.error('Failed to update workflow', (err as Error).message)
+      throw err
+    }
+  }, [])
+
   // Real-time WS event subscriptions — use getWsClient() directly (.on not .call)
   useEffect(() => {
     const ws = getWsClient()
@@ -140,5 +161,5 @@ export function useTeamTasks() {
     }
   }, [])
 
-  return { teams, tasks, members, loading, fetchTeams, fetchTasks, fetchTaskDetail, createTask, assignTask, deleteTask, deleteBulk }
+  return { teams, tasks, members, loading, fetchTeams, fetchTasks, fetchTaskDetail, createTask, assignTask, deleteTask, deleteBulk, updateTaskWorkflow }
 }

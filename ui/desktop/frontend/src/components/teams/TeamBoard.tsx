@@ -5,13 +5,14 @@ import { useTeamTasks } from '../../hooks/use-team-tasks'
 import { RefreshButton } from '../common/RefreshButton'
 import { IconChevronLeft, IconGear, IconChevronDown, IconPlus, IconChat } from '../common/Icons'
 import { KanbanColumn } from './KanbanColumn'
+import { EngineeringTaskBoard } from './EngineeringTaskBoard'
 import { TaskDetailModal } from './TaskDetailModal'
 import { TeamSettingsModal } from './TeamSettingsModal'
 import { TeamTaskListView } from './team-task-list-view'
 import { KANBAN_STATUSES, groupByStatus } from '../../types/team'
 import type { TeamTaskData } from '../../types/team'
 
-type ViewMode = 'kanban' | 'list'
+type ViewMode = 'kanban' | 'engineering' | 'list'
 const FILTER_OPTIONS = [
   { value: '', label: 'allStatuses' },
   { value: 'active', label: 'active' },
@@ -22,7 +23,7 @@ export function TeamBoard() {
   const { t } = useTranslation('teams')
   const activeTeamId = useUiStore((s) => s.activeTeamId)
   const closeSettings = useUiStore((s) => s.closeSettings)
-  const { teams, tasks, members, loading, fetchTeams, fetchTasks, fetchTaskDetail, assignTask, deleteTask, deleteBulk } = useTeamTasks()
+  const { teams, tasks, members, loading, fetchTeams, fetchTasks, fetchTaskDetail, assignTask, deleteTask, deleteBulk, updateTaskWorkflow } = useTeamTasks()
 
   const [viewMode, setViewMode] = useState<ViewMode>('kanban')
   const [statusFilter, setStatusFilter] = useState<string>('')
@@ -86,6 +87,9 @@ export function TeamBoard() {
           <button onClick={() => setViewMode('kanban')} className={`text-[10px] px-2 py-1 rounded cursor-pointer ${viewMode === 'kanban' ? 'bg-surface-primary text-text-primary shadow-sm' : 'text-text-muted'}`}>
             {t('kanban', 'Kanban')}
           </button>
+          <button onClick={() => setViewMode('engineering')} className={`text-[10px] px-2 py-1 rounded cursor-pointer ${viewMode === 'engineering' ? 'bg-surface-primary text-text-primary shadow-sm' : 'text-text-muted'}`}>
+            {t('engineering', 'Engineering')}
+          </button>
           <button onClick={() => setViewMode('list')} className={`text-[10px] px-2 py-1 rounded cursor-pointer ${viewMode === 'list' ? 'bg-surface-primary text-text-primary shadow-sm' : 'text-text-muted'}`}>
             {t('list', 'List')}
           </button>
@@ -129,6 +133,8 @@ export function TeamBoard() {
             ))}
           </div>
         </div>
+      ) : viewMode === 'engineering' ? (
+        <EngineeringTaskBoard tasks={tasks} onTaskClick={setSelectedTask} />
       ) : (
         <TeamTaskListView
           tasks={tasks}
@@ -143,7 +149,7 @@ export function TeamBoard() {
 
       {/* Task detail modal */}
       {selectedTask && (
-        <TaskDetailModal task={selectedTask} members={members} onClose={() => setSelectedTask(null)} onAssign={assignTask} onDelete={deleteTask} onFetchDetail={fetchTaskDetail} />
+        <TaskDetailModal task={selectedTask} members={members} onClose={() => setSelectedTask(null)} onAssign={assignTask} onDelete={deleteTask} onFetchDetail={fetchTaskDetail} onUpdateWorkflow={updateTaskWorkflow} />
       )}
 
       {/* Team settings modal */}

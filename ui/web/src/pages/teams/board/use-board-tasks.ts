@@ -44,6 +44,7 @@ interface UseBoardTasksResult {
   initialized: boolean;
   refreshing: boolean;
   load: (showSpinner?: boolean) => Promise<void>;
+  upsertTask: (task: TeamTaskData) => void;
 }
 
 export function useBoardTasks({
@@ -180,5 +181,5 @@ export function useBoardTasks({
   useWsEvent(Events.TEAM_TASK_DISPATCHED, onFetchOne);
   useWsEvent(Events.TEAM_TASK_COMMENTED, onFetchOne);
 
-  return { tasks, initialized, refreshing, load };
+  return { tasks, initialized, refreshing, load, upsertTask };
 }

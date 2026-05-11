@@ -22,7 +22,7 @@ export function TeamDetailPage({ teamId, onBack }: TeamDetailPageProps) {
   const { t } = useTranslation("teams");
   const {
     getTeam, getTeamTasks, getTeamScopes, addMember, removeMember, deleteTeam,
-    getTaskDetail, getTaskLight, deleteTask, deleteTasksBulk, addTaskComment, updateTeam,
+    getTaskDetail, getTaskLight, getTaskChildren, deleteTask, deleteTasksBulk, addTaskComment, transitionTaskWorkflow, updateTeam,
   } = useTeams();
 
   // Wrap addTaskComment to match (teamId, taskId, content) signature expected by UI components.
@@ -119,9 +119,11 @@ export function TeamDetailPage({ teamId, onBack }: TeamDetailPageProps) {
         getTeamTasks={getTeamTasks}
         getTaskDetail={getTaskDetail}
         getTaskLight={getTaskLight}
+        getTaskChildren={getTaskChildren}
         deleteTask={deleteTask}
         deleteTasksBulk={deleteTasksBulk}
         addTaskComment={handleAddComment}
+        updateTaskWorkflow={async (tId, taskId, params) => (await transitionTaskWorkflow(tId, taskId, params.action, params.comment, params.payload)).task}
         onWorkspace={() => setWorkspaceOpen(true)}
       />
 

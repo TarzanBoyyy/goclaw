@@ -18,6 +18,8 @@ var fullActions = []string{
 	"list", "get", "create", "claim", "complete", "cancel",
 	"approve", "reject", "search", "review", "comment",
 	"progress", "attach", "update", "ask_user", "clear_ask_user", "retry",
+	"list_my_tasks", "get_task_package", "dev_claim", "dev_status_update", "attach_mr",
+	"submit_review", "submit_coding_plan",
 }
 
 func (FullTeamPolicy) IsAllowed(string) bool       { return true }

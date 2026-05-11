@@ -3,11 +3,12 @@ import { Button } from "@/components/ui/button";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { RefreshCw, Plus, LayoutGrid, List, FolderOpen } from "lucide-react";
+import { RefreshCw, Plus, LayoutGrid, List, FolderOpen, Blocks } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useBoardStore } from "../stores/use-board-store";
 import type { GroupBy } from "../stores/use-board-store";
 import type { ScopeEntry } from "@/types/team";
+import { formatEngineeringWorkflowStatus, ENGINEERING_WORKFLOW_STATUSES } from "@/types/team";
 
 type StatusFilter = "all" | "pending" | "in_progress" | "completed";
 
@@ -21,6 +22,12 @@ interface BoardToolbarProps {
   onRefresh: () => void;
   onCreateTask: () => void;
   onWorkspace?: () => void;
+  engineeringTaskTypeFilter?: string;
+  onEngineeringTaskTypeFilter?: (f: string) => void;
+  engineeringDisciplineFilter?: string;
+  onEngineeringDisciplineFilter?: (f: string) => void;
+  engineeringWorkflowFilter?: string;
+  onEngineeringWorkflowFilter?: (f: string) => void;
 }
 
 const STATUS_FILTERS: { value: StatusFilter; labelKey: string }[] = [
@@ -35,10 +42,39 @@ const GROUP_OPTIONS: { value: GroupBy; labelKey: string }[] = [
   { value: "owner", labelKey: "board.groupByOwner" },
 ];
 
+const ENGINEERING_TASK_TYPE_FILTERS: { value: string; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "parent", label: "Parent" },
+  { value: "architecture_review_subtask", label: "Architecture Review" },
+  { value: "coding_plan_subtask", label: "Coding Plan" },
+  { value: "implementation_subtask", label: "Implementation" },
+];
+
+const ENGINEERING_DISCIPLINE_FILTERS: { value: string; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "backend", label: "Backend" },
+  { value: "frontend", label: "Frontend" },
+  { value: "fullstack", label: "Fullstack" },
+];
+
+const ENGINEERING_WORKFLOW_FILTERS: { value: string; label: string }[] = [
+  { value: "all", label: "All Statuses" },
+  ...ENGINEERING_WORKFLOW_STATUSES.map((s) => ({
+    value: s,
+    label: formatEngineeringWorkflowStatus(s),
+  })),
+];
+
 export const BoardToolbar = memo(function BoardToolbar({
   statusFilter, onStatusFilter,
   scopes, selectedScope, onScopeChange,
   spinning, onRefresh, onCreateTask, onWorkspace,
+  engineeringTaskTypeFilter = "all",
+  onEngineeringTaskTypeFilter,
+  engineeringDisciplineFilter = "all",
+  onEngineeringDisciplineFilter,
+  engineeringWorkflowFilter = "all",
+  onEngineeringWorkflowFilter,
 }: BoardToolbarProps) {
   const { t } = useTranslation("teams");
   const { viewMode, setViewMode, groupBy, setGroupBy } = useBoardStore();
@@ -47,65 +83,121 @@ export const BoardToolbar = memo(function BoardToolbar({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        {/* Status filter */}
-        <div className="flex rounded-lg border bg-muted/50 p-0.5">
-          {filters.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => onStatusFilter(f.value)}
-              className={
-                "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors " +
-                (statusFilter === f.value
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground")
-              }
-            >
-              {t(f.labelKey)}
-            </button>
-          ))}
-        </div>
-
-        {/* Scope filter */}
-        {scopes.length > 0 && (
-          <Select
-            value={selectedScope?.chat_id ?? "__all__"}
-            onValueChange={(v) => {
-              if (v === "__all__") onScopeChange(null);
-              else onScopeChange({ channel: "", chat_id: v });
-            }}
-          >
-            <SelectTrigger className="h-8 w-40 text-xs">
-              <SelectValue placeholder={t("scope.all")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">{t("scope.all")}</SelectItem>
-              {scopes.map((s) => (
-                <SelectItem key={s.chat_id} value={s.chat_id}>
-                  {s.chat_id.length > 16 ? s.chat_id.slice(0, 16) + "\u2026" : s.chat_id}
-                </SelectItem>
+        {viewMode === "engineering" ? (
+          <>
+            <div className="flex rounded-lg border bg-muted/50 p-0.5">
+              {ENGINEERING_TASK_TYPE_FILTERS.map((f) => (
+                <button
+                  key={f.value}
+                  onClick={() => onEngineeringTaskTypeFilter?.(f.value)}
+                  className={
+                    "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors " +
+                    (engineeringTaskTypeFilter === f.value
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground")
+                  }
+                >
+                  {f.label}
+                </button>
               ))}
-            </SelectContent>
-          </Select>
-        )}
+            </div>
 
-        {/* Group by toggle (only in kanban view) */}
-        {viewMode === "kanban" && (
-          <div className="flex rounded-lg border bg-muted/50 p-0.5">
-            {GROUP_OPTIONS.map((g) => (
-              <button
-                key={g.value}
-                onClick={() => setGroupBy(g.value)}
-                className={
-                  "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors " +
-                  (groupBy === g.value
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground")
-                }
+            <div className="flex rounded-lg border bg-muted/50 p-0.5">
+              {ENGINEERING_DISCIPLINE_FILTERS.map((f) => (
+                <button
+                  key={f.value}
+                  onClick={() => onEngineeringDisciplineFilter?.(f.value)}
+                  className={
+                    "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors " +
+                    (engineeringDisciplineFilter === f.value
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground")
+                  }
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <Select
+              value={engineeringWorkflowFilter ?? "all"}
+              onValueChange={(v) => onEngineeringWorkflowFilter?.(v)}
+            >
+              <SelectTrigger className="h-8 w-44 text-xs">
+                <SelectValue placeholder="Workflow Status" />
+              </SelectTrigger>
+              <SelectContent>
+                {ENGINEERING_WORKFLOW_FILTERS.map((f) => (
+                  <SelectItem key={f.value} value={f.value}>
+                    {f.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        ) : (
+          <>
+            {/* Status filter */}
+            <div className="flex rounded-lg border bg-muted/50 p-0.5">
+              {filters.map((f) => (
+                <button
+                  key={f.value}
+                  onClick={() => onStatusFilter(f.value)}
+                  className={
+                    "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors " +
+                    (statusFilter === f.value
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground")
+                  }
+                >
+                  {t(f.labelKey)}
+                </button>
+              ))}
+            </div>
+
+            {/* Scope filter */}
+            {scopes.length > 0 && (
+              <Select
+                value={selectedScope?.chat_id ?? "__all__"}
+                onValueChange={(v) => {
+                  if (v === "__all__") onScopeChange(null);
+                  else onScopeChange({ channel: "", chat_id: v });
+                }}
               >
-                {t(g.labelKey)}
-              </button>
-            ))}
-          </div>
+                <SelectTrigger className="h-8 w-40 text-xs">
+                  <SelectValue placeholder={t("scope.all")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">{t("scope.all")}</SelectItem>
+                  {scopes.map((s) => (
+                    <SelectItem key={s.chat_id} value={s.chat_id}>
+                      {s.chat_id.length > 16 ? s.chat_id.slice(0, 16) + "\u2026" : s.chat_id}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
+            {/* Group by toggle (only in kanban view) */}
+            {viewMode === "kanban" && (
+              <div className="flex rounded-lg border bg-muted/50 p-0.5">
+                {GROUP_OPTIONS.map((g) => (
+                  <button
+                    key={g.value}
+                    onClick={() => setGroupBy(g.value)}
+                    className={
+                      "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors " +
+                      (groupBy === g.value
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground")
+                    }
+                  >
+                    {t(g.labelKey)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -125,6 +217,13 @@ export const BoardToolbar = memo(function BoardToolbar({
             className={"cursor-pointer rounded-md p-1.5 " + (viewMode === "kanban" ? "bg-background shadow-sm" : "text-muted-foreground")}
           >
             <LayoutGrid className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => setViewMode("engineering")}
+            className={"cursor-pointer rounded-md p-1.5 " + (viewMode === "engineering" ? "bg-background shadow-sm" : "text-muted-foreground")}
+            title="Engineering"
+          >
+            <Blocks className="h-4 w-4" />
           </button>
           <button
             onClick={() => setViewMode("list")}

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Combobox } from '../common/Combobox'
 import { ConfirmDialog } from '../common/ConfirmDialog'
 import { IconClose, IconTrash } from '../common/Icons'
-import { TERMINAL_STATUSES } from '../../types/team'
+import { TERMINAL_STATUSES, getEngineeringWorkflowStatus } from '../../types/team'
 import { TaskDetailBody } from './task-detail-meta'
 import type { TeamTaskData, TeamMemberData, TeamTaskAttachment } from '../../types/team'
 
@@ -14,12 +14,18 @@ interface TaskDetailModalProps {
   onAssign: (taskId: string, agentKey: string) => Promise<unknown>
   onDelete: (taskId: string) => Promise<void>
   onFetchDetail?: (teamId: string, taskId: string) => Promise<{ task: TeamTaskData; attachments: TeamTaskAttachment[] } | null>
+  onUpdateWorkflow?: (taskId: string, params: {
+    action: string
+    comment?: string
+    payload?: Record<string, unknown>
+  }) => Promise<TeamTaskData | undefined>
 }
 
-export function TaskDetailModal({ task, members, onClose, onAssign, onDelete, onFetchDetail }: TaskDetailModalProps) {
+export function TaskDetailModal({ task, members, onClose, onAssign, onDelete, onFetchDetail, onUpdateWorkflow }: TaskDetailModalProps) {
   const { t } = useTranslation('teams')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [attachments, setAttachments] = useState<TeamTaskAttachment[]>([])
+  const [workflowUpdating, setWorkflowUpdating] = useState(false)
 
   useEffect(() => {
     if (!onFetchDetail) return
@@ -45,6 +51,23 @@ export function TaskDetailModal({ task, members, onClose, onAssign, onDelete, on
     }
   }
 
+  const handleWorkflowUpdate = async (params: {
+    action: string
+    comment?: string
+    payload?: Record<string, unknown>
+  }) => {
+    if (!onUpdateWorkflow) return
+    setWorkflowUpdating(true)
+    try {
+      await onUpdateWorkflow(task.id, params)
+    } finally {
+      setWorkflowUpdating(false)
+    }
+  }
+
+  const workflowStatus = getEngineeringWorkflowStatus(task)
+  const taskType = task.task_type || 'parent'
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
       <div
@@ -66,6 +89,47 @@ export function TaskDetailModal({ task, members, onClose, onAssign, onDelete, on
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto overscroll-contain space-y-4 px-6 py-4">
           <TaskDetailBody task={task} members={members} attachments={attachments} />
+          <div className="rounded-lg border border-border p-4 space-y-3">
+            <div>
+              <h4 className="text-sm font-semibold text-text-primary">{t('engineeringWorkflow', 'Engineering Workflow')}</h4>
+              <p className="text-xs text-text-muted mt-1">{workflowStatus}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {taskType === 'parent' && workflowStatus === 'DRAFT' && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'submit_for_pm_review' })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-tertiary text-text-primary hover:bg-surface-secondary disabled:opacity-50 cursor-pointer">{t('submitForPmReview', 'Submit for PM Review')}</button>
+              )}
+              {taskType === 'parent' && (workflowStatus === 'DRAFT' || workflowStatus === 'PM_REVIEW' || workflowStatus === 'ARCHITECTURE_READY') && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'request_architecture' })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-tertiary text-text-primary hover:bg-surface-secondary disabled:opacity-50 cursor-pointer">{t('requestArchitecture', 'Request Architecture')}</button>
+              )}
+              {taskType === 'parent' && (workflowStatus === 'PM_REVIEW' || workflowStatus === 'ARCHITECTURE_READY') && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'pm_approve' })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-tertiary text-text-primary hover:bg-surface-secondary disabled:opacity-50 cursor-pointer">{t('pmApprove', 'PM Approve')}</button>
+              )}
+              {taskType === 'parent' && workflowStatus === 'PM_APPROVED' && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'assign_developer' })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-tertiary text-text-primary hover:bg-surface-secondary disabled:opacity-50 cursor-pointer">{t('assignDeveloper', 'Assign Developer')}</button>
+              )}
+              {taskType === 'implementation_subtask' && workflowStatus === 'READY_FOR_DEV' && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'claim_task' })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-tertiary text-text-primary hover:bg-surface-secondary disabled:opacity-50 cursor-pointer">{t('claimTask', 'Claim Task')}</button>
+              )}
+              {taskType === 'implementation_subtask' && workflowStatus === 'DEV_CLAIMED' && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'approve_coding' })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-tertiary text-text-primary hover:bg-surface-secondary disabled:opacity-50 cursor-pointer">{t('startCoding', 'Start Coding')}</button>
+              )}
+              {taskType === 'implementation_subtask' && workflowStatus === 'CODING' && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'start_testing' })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-tertiary text-text-primary hover:bg-surface-secondary disabled:opacity-50 cursor-pointer">{t('startTesting', 'Start Testing')}</button>
+              )}
+              {taskType === 'implementation_subtask' && workflowStatus === 'TESTING' && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'attach_mr', payload: { mergeRequestUrl: task.metadata?.mergeRequestUrl ?? '' } })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-tertiary text-text-primary hover:bg-surface-secondary disabled:opacity-50 cursor-pointer">{t('attachMr', 'Attach MR')}</button>
+              )}
+              {workflowStatus === 'MR_CREATED' && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'start_review' })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-tertiary text-text-primary hover:bg-surface-secondary disabled:opacity-50 cursor-pointer">{t('startReview', 'Start Review')}</button>
+              )}
+              {workflowStatus === 'IN_REVIEW' && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'mark_merged', payload: { mergeRequestUrl: task.metadata?.mergeRequestUrl ?? '', mergedAt: new Date().toISOString() } })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-border bg-surface-tertiary text-text-primary hover:bg-surface-secondary disabled:opacity-50 cursor-pointer">{t('markMerged', 'Mark Merged')}</button>
+              )}
+              {workflowStatus !== 'MERGED' && workflowStatus !== 'REJECTED' && (
+                <button onClick={() => handleWorkflowUpdate({ action: 'reject', comment: 'Rejected from UI' })} disabled={workflowUpdating} className="px-3 py-1.5 text-xs rounded-lg border border-red-500/30 text-red-600 hover:bg-red-500/10 disabled:opacity-50 cursor-pointer">{t('rejectWorkflow', 'Reject')}</button>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Footer */}
