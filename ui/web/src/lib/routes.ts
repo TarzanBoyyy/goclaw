@@ -31,6 +31,7 @@ export const ROUTES = {
   BUILTIN_TOOLS: "/builtin-tools",
   CLI_CREDENTIALS: "/cli-credentials",
   MCP: "/mcp",
+  ENGINEERING: "/engineering",
   TTS: "/tts",
   STORAGE: "/storage",
   PENDING_MESSAGES: "/pending-messages",

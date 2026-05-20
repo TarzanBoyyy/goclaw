@@ -226,5 +226,27 @@ func init() {
 
 		// Message tool cross-target forward notice
 		MessageCrossTargetForwarded: "📤 已按请求转发至 %s:%q",
+
+		// Channel commands
+		MsgCommandAlreadyExists:      "命令 %s 已存在",
+		MsgCommandNotFound:           "未找到命令",
+		MsgCommandNotTelegram:        "命令同步仅支持 Telegram 频道",
+		MsgCommandCredentialsMissing: "频道凭据缺失或无效",
+		MsgCommandSyncFailed:         "同步命令失败：%s",
+
+		// Engineering workflow
+		MsgEngSubtaskNotFound:        "未找到工程子任务",
+		MsgEngParentTaskNotFound:     "未找到父任务",
+		MsgEngInvalidTransition:      "无效的状态转换: %s -> %s",
+		MsgEngUnauthorizedTransition: "代理类型 %s 无权执行此转换",
+		MsgEngGateRequiresHuman:      "此转换需要通过界面进行人工审批",
+		MsgEngInvalidDocType:         "代理类型 %s 无法编辑文档类型 %s",
+		MsgEngInvalidLinkType:        "无效的 link_type: %s",
+		MsgEngRepoLinkURLRequired:    "repo_url 是必填项",
+		MsgEngSubtaskTypeRequired:    "subtask_type 是必填项",
+		MsgEngTitleRequired:          "标题是必填项",
+		MsgEngBodyRequired:           "内容是必填项",
+		MsgEngDocTypeRequired:        "doc_type 是必填项",
+		MsgEngNotEngineeringEnabled:  "任务未启用工程模式",
 	})
 }

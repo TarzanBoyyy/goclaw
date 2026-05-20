@@ -1,0 +1,18 @@
+{
+  "page": { "title": "Engineering Board", "emptyState": "No subtasks found", "loadError": "Failed to load board" },
+  "toolbar": { "search": "Search subtasks...", "filterStatus": "All statuses", "filterType": "All types", "filterOwner": "All owners", "blockedOnly": "Blocked only", "hasPR": "Has PR" },
+  "status": { "DRAFT": "Draft", "NEED_CLARIFICATION": "Need Clarification", "READY": "Ready", "IN_PROGRESS": "In Progress", "IN_REVIEW": "In Review", "QA_TESTING": "QA Testing", "BLOCKED": "Blocked", "COMPLETED": "Completed", "CANCELLED": "Cancelled" },
+  "docType": { "pm_analysis": "PM Analysis", "full_description": "Full Description", "architecture_plan": "Architecture Plan", "architecture_package": "Architecture Package", "coding_plan": "Coding Plan", "implementation_result": "Implementation Result", "review_notes": "Review Notes", "review_result": "Review Result", "qa_report": "QA Report", "qa_result": "QA Result", "rollout_plan": "Rollout Plan", "release_note": "Release Note", "retrospective": "Retrospective", "custom": "Custom", "drive": "Drive" },
+  "subtaskType": { "pm_analysis": "PM Analysis", "planning": "Planning", "architecture": "Architecture", "backend_implementation": "Backend", "frontend_implementation": "Frontend", "implementation": "Implementation", "review": "Review", "code_review": "Code Review", "qa": "QA", "qa_testing": "QA Testing", "deploy": "Deploy", "custom": "Custom" },
+  "card": { "pr": "PR", "blocked": "Blocked" },
+  "rail": { "overview": "Project Overview", "activeSubtasks": "Active Subtasks", "recentActivity": "Recent Activity", "noActivity": "No recent activity", "noActive": "No active subtasks" },
+  "modal": { "edit": "Edit", "save": "Save", "cancel": "Cancel", "viewDocument": "View document", "addComment": "Add comment", "version": "v{{version}}", "updated": "updated {{date}}" },
+  "tab": { "engineering": "Engineering" },
+  "dragError": "Failed to move subtask",
+  "comments": { "placeholder": "Add a comment...", "submit": "Submit", "empty": "No comments yet" },
+  "repoLinks": { "title": "Repo Links", "empty": "No repo links" },
+  "documents": { "title": "Documents", "empty": "No documents" },
+  "comments": { "title": "Comments", "placeholder": "Add a comment...", "submit": "Submit", "empty": "No comments yet" },
+  "progress": { "title": "Progress", "step": "Step: {{step}}" },
+  "activity": { "title": "Activity", "empty": "No activity yet" }
+}

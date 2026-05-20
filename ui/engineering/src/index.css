@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--eng-bg);
+  color: var(--eng-fg);
+}
+
+.engineering-theme {
+  --eng-bg: oklch(9% 0.028 255);
+  --eng-sidebar: oklch(7.5% 0.026 255);
+  --eng-surface: oklch(13.5% 0.032 255);
+  --eng-surface-2: oklch(16.5% 0.035 255);
+  --eng-surface-3: oklch(20% 0.038 255);
+  --eng-fg: oklch(94% 0.012 250);
+  --eng-muted: oklch(68% 0.022 252);
+  --eng-subtle: oklch(50% 0.026 252);
+  --eng-border: oklch(25% 0.03 255);
+  --eng-accent: oklch(61% 0.24 292);
+  --eng-accent-2: oklch(70% 0.18 205);
+  --eng-green: oklch(70% 0.18 148);
+  --eng-yellow: oklch(80% 0.17 88);
+  --eng-red: oklch(65% 0.22 28);
+  --eng-blue: oklch(66% 0.18 250);
+  --eng-orange: oklch(72% 0.17 58);
+  --eng-gray: oklch(57% 0.02 252);
+  --eng-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --eng-radius: 12px;
+  --eng-shadow: 0 18px 70px color-mix(in oklch, black 46%, transparent);
+}
+
+@media (max-width: 1180px) {
+  .engineering-theme {
+    grid-template-columns: 76px minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .engineering-theme {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .engineering-theme > aside {
+    height: auto !important;
+    min-height: 76px;
+    border-right: none !important;
+    border-bottom: 1px solid var(--eng-border);
+    overflow-x: auto;
+  }
+
+  .engineering-theme > div > header {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 1180px) {
+  .eng-project-metric-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .eng-project-grid-2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .eng-project-metric-grid,
+  .eng-project-meta-bar {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.eng-kanban-dragging {
+  opacity: 0.55;
+  transform: scale(0.98);
+  pointer-events: none;
+}
+
+.engineering-theme .eng-settings-nav-btn:hover {
+  color: var(--eng-fg);
+  border-color: color-mix(in oklch, var(--eng-accent) 38%, var(--eng-border));
+}

@@ -2,17 +2,19 @@ VERSION ?= $(shell git describe --tags --abbrev=0 --match "v[0-9]*" 2>/dev/null 
 LDFLAGS  = -s -w -X github.com/nextlevelbuilder/goclaw/cmd.Version=$(VERSION)
 BINARY   = goclaw
 
-.PHONY: build build-full build-tui run clean version up up-build down logs reset test vet check-web dev migrate setup ci desktop-dev desktop-build desktop-dmg test-hooks test-hooks-unit test-hooks-e2e test-hooks-chaos test-hooks-rbac test-hooks-tracing
+.PHONY: build build-full build-tui run clean version up up-build down logs reset test vet check-web check-engineering dev dev-engineering migrate setup setup-engineering ci ci-engineering desktop-dev desktop-build desktop-dmg test-hooks test-hooks-unit test-hooks-e2e test-hooks-chaos test-hooks-rbac test-hooks-tracing engineering-build engineering-up
 
 # Build backend only (API-only, no embedded web UI)
 build:
 	CGO_ENABLED=0 go build -ldflags="$(LDFLAGS)" -o $(BINARY) .
 
 # Build with embedded web UI (recommended for production)
-build-full: check-web
+build-full: check-web check-engineering
 	rm -rf internal/webui/dist && mkdir -p internal/webui/dist
 	cp -r ui/web/dist/* internal/webui/dist/
-	CGO_ENABLED=0 go build -tags embedui -ldflags="$(LDFLAGS)" -o $(BINARY) .
+	rm -rf internal/engineeringui/dist && mkdir -p internal/engineeringui/dist
+	cp -r ui/engineering/dist/* internal/engineeringui/dist/
+	CGO_ENABLED=0 go build -tags embedui,embedengineeringui -ldflags="$(LDFLAGS)" -o $(BINARY) .
 
 # Build with TUI (Bubble Tea enhanced CLI)
 build-tui:
@@ -67,7 +69,10 @@ up: version-file
 	$(UPGRADE) run --rm upgrade
 
 # Build image from local source (with pulled base layers), then start. Use for dev changes.
-up-build: version-file
+# Builds the engineering app's static bundle first so docker-compose can copy
+# ui/engineering/dist into the image when ENABLE_EMBEDENGINEERINGUI=true (the
+# compose default).
+up-build: version-file check-engineering
 	GOCLAW_VERSION=$(VERSION) $(COMPOSE) build --pull
 	GOCLAW_VERSION=$(VERSION) $(COMPOSE) up -d
 	$(UPGRADE) run --rm upgrade
@@ -127,8 +132,18 @@ vet:
 check-web:
 	cd ui/web && pnpm install --frozen-lockfile && pnpm build
 
+# Build the standalone engineering app (separate Vite SPA at /engineering/).
+check-engineering:
+	cd ui/engineering && pnpm install --frozen-lockfile && pnpm build
+
 dev:
 	cd ui/web && pnpm dev
+
+# Run the engineering app dev server on http://localhost:5174/engineering/.
+# Vite proxies /ws + /v1 to the goclaw backend (default http://localhost:18790).
+# Override with: VITE_GOCLAW_URL=http://your-host:18790 make dev-engineering
+dev-engineering:
+	cd ui/engineering && pnpm dev
 
 migrate:
 	$(COMPOSE) run --rm goclaw migrate up
@@ -137,7 +152,28 @@ setup:
 	go mod download
 	cd ui/web && pnpm install --frozen-lockfile
 
+# Install deps for the standalone engineering app only.
+setup-engineering:
+	cd ui/engineering && pnpm install --frozen-lockfile
+
 ci: build test vet check-web
+
+# CI variant that also builds the engineering app.
+ci-engineering: build test vet check-web check-engineering
+
+# ── Engineering app convenience targets ──
+
+# Build the engineering app's static bundle into ui/engineering/dist.
+# Use this when serving the SPA behind a reverse proxy.
+engineering-build: check-engineering
+
+# One-shot dev: backend + engineering app, both attached. Ctrl-C kills both.
+# Requires goclaw to be already initialized (./goclaw onboard run at least once).
+engineering-up: build
+	@echo "starting goclaw on :18790 and engineering app on :5174..."
+	@(./$(BINARY) & echo $$! > /tmp/goclaw.pid) ; \
+	  trap 'kill `cat /tmp/goclaw.pid` 2>/dev/null; rm -f /tmp/goclaw.pid' EXIT INT TERM ; \
+	  cd ui/engineering && pnpm dev
 
 # ── Desktop (Wails + SQLite) ──
 

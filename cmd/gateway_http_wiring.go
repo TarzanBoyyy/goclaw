@@ -7,6 +7,7 @@ import (
 
 	"github.com/nextlevelbuilder/goclaw/internal/audio"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
+	"github.com/nextlevelbuilder/goclaw/internal/engineering"
 	"github.com/nextlevelbuilder/goclaw/internal/gateway/methods"
 	httpapi "github.com/nextlevelbuilder/goclaw/internal/http"
 	mcpbridge "github.com/nextlevelbuilder/goclaw/internal/mcp"
@@ -142,6 +143,15 @@ func (d *gatewayDeps) wireHTTPHandlersOnServer(
 
 	// Edition info (public, no auth — used by desktop UI comparison modal)
 	d.server.SetEditionHandler(httpapi.NewEditionHandler())
+
+	// Engineering workflow API (subtasks, docs, comments, repo links, board query).
+	if d.pgStores != nil && d.pgStores.DB != nil && d.pgStores.Teams != nil {
+		d.server.SetEngineeringHandler(httpapi.NewEngineeringHandler(
+			engineering.NewStore(d.pgStores.DB),
+			d.pgStores.Teams,
+			d.msgBus,
+		))
+	}
 
 	if d.pgStores != nil && d.pgStores.APIKeys != nil {
 		d.server.SetAPIKeysHandler(httpapi.NewAPIKeysHandler(d.pgStores.APIKeys, d.msgBus))

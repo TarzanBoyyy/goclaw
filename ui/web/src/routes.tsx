@@ -63,6 +63,9 @@ const MCPPage = lazyWithRetry(() =>
 const TeamsPage = lazyWithRetry(() =>
   import("@/pages/teams/teams-page").then((m) => ({ default: m.TeamsPage })),
 );
+const EngineeringPage = lazyWithRetry(() =>
+  import("@/pages/engineering").then((m) => ({ default: m.EngineeringKanbanPage })),
+);
 const BuiltinToolsPage = lazyWithRetry(() =>
   import("@/pages/builtin-tools/builtin-tools-page").then((m) => ({ default: m.BuiltinToolsPage })),
 );
@@ -169,6 +172,7 @@ export function AppRoutes() {
           <Route path={ROUTES.AGENT_DETAIL} element={<AgentsPage key="detail" />} />
           <Route path={ROUTES.TEAMS} element={<TeamsPage key="list" />} />
           <Route path={ROUTES.TEAM_DETAIL} element={<TeamsPage key="detail" />} />
+          <Route path={ROUTES.ENGINEERING} element={<EngineeringPage />} />
           <Route path={ROUTES.SESSIONS} element={<SessionsPage key="list" />} />
           <Route path={ROUTES.SESSION_DETAIL} element={<SessionsPage key="detail" />} />
           <Route path={ROUTES.SKILLS} element={<SkillsPage key="list" />} />

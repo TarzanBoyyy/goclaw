@@ -29,11 +29,11 @@ services:
       context: ${GOCLAW_DIR:-.}
       dockerfile: Dockerfile
       args:
-        ENABLE_OTEL: "${ENABLE_OTEL:-false}"
+        VERSION: ${GOCLAW_VERSION:-dev}
         ENABLE_EMBEDUI: "${ENABLE_EMBEDUI:-true}"  # set to false when using WITH_WEB_NGINX
+        ENABLE_EMBEDENGINEERINGUI: "${ENABLE_EMBEDENGINEERINGUI:-true}"
         ENABLE_PYTHON: "${ENABLE_PYTHON:-true}"
         ENABLE_FULL_SKILLS: "${ENABLE_FULL_SKILLS:-false}"
-        VERSION: "${GOCLAW_VERSION:-dev}"
     # Uncomment to test update UI: GOCLAW_VERSION=v1.0.0
     ports:
       - "${GOCLAW_PORT:-18790}:18790"

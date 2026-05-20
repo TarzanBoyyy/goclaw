@@ -226,5 +226,27 @@ func init() {
 
 		// Message tool cross-target forward notice
 		MessageCrossTargetForwarded: "📤 Đã forward sang %s theo yêu cầu: %q",
+
+		// Channel commands
+		MsgCommandAlreadyExists:      "lệnh %s đã tồn tại",
+		MsgCommandNotFound:           "không tìm thấy lệnh",
+		MsgCommandNotTelegram:        "đồng bộ lệnh chỉ hỗ trợ kênh Telegram",
+		MsgCommandCredentialsMissing: "thông tin xác thực kênh bị thiếu hoặc không hợp lệ",
+		MsgCommandSyncFailed:         "đồng bộ lệnh thất bại: %s",
+
+		// Engineering workflow
+		MsgEngSubtaskNotFound:        "không tìm thấy subtask kỹ thuật",
+		MsgEngParentTaskNotFound:     "không tìm thấy task cha",
+		MsgEngInvalidTransition:      "chuyển trạng thái không hợp lệ: %s -> %s",
+		MsgEngUnauthorizedTransition: "loại agent %s không được phép thực hiện chuyển đổi này",
+		MsgEngGateRequiresHuman:      "chuyển đổi này yêu cầu phê duyệt của con người qua giao diện",
+		MsgEngInvalidDocType:         "loại agent %s không thể chỉnh sửa loại tài liệu %s",
+		MsgEngInvalidLinkType:        "link_type không hợp lệ: %s",
+		MsgEngRepoLinkURLRequired:    "repo_url là bắt buộc",
+		MsgEngSubtaskTypeRequired:    "subtask_type là bắt buộc",
+		MsgEngTitleRequired:          "tiêu đề là bắt buộc",
+		MsgEngBodyRequired:           "nội dung là bắt buộc",
+		MsgEngDocTypeRequired:        "doc_type là bắt buộc",
+		MsgEngNotEngineeringEnabled:  "task chưa được kích hoạt kỹ thuật",
 	})
 }

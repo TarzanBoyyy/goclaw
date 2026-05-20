@@ -8,6 +8,18 @@ import (
 	"testing"
 )
 
+func TestMain(m *testing.M) {
+	home, err := os.MkdirTemp("", "goclaw-skills-test-home-*")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(home)
+
+	_ = os.Setenv("HOME", home)
+	_ = os.Setenv("USERPROFILE", home)
+	os.Exit(m.Run())
+}
+
 // makeSkillDir creates a skill directory with a SKILL.md file.
 func makeSkillDir(t *testing.T, parent, slug, content string) string {
 	t.Helper()
@@ -19,6 +31,15 @@ func makeSkillDir(t *testing.T, parent, slug, content string) string {
 		t.Fatalf("makeSkillDir write: %v", err)
 	}
 	return dir
+}
+
+func newTestLoader(t *testing.T, workspace, globalSkills, builtinSkills string) *Loader {
+	t.Helper()
+	l := NewLoader(workspace, globalSkills, builtinSkills)
+	// Keep tests hermetic when the developer has real personal agent skills in
+	// ~/.agents/skills. Tests that need personal skills can set this explicitly.
+	l.personalAgentSkills = ""
+	return l
 }
 
 // --- ListSkills ---
@@ -602,10 +623,10 @@ description: plain
 			want: nil,
 		},
 		{
-			name: "crlf",
+			name:    "crlf",
 			content: "deps:\r\n  - pip:a\r\n  - pip:b\r\n",
-			key:    "deps",
-			want:   []string{"pip:a", "pip:b"},
+			key:     "deps",
+			want:    []string{"pip:a", "pip:b"},
 		},
 		{
 			name: "scalar skipped",

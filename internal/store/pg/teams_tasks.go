@@ -161,8 +161,11 @@ func (s *PGTeamStore) CreateTask(ctx context.Context, task *store.TeamTaskData) 
 var allowedTaskUpdateCols = map[string]bool{
 	"subject":          true,
 	"description":      true,
+	"status":           true,
 	"priority":         true,
 	"assignee_user_id": true,
+	"progress_percent": true,
+	"progress_step":    true,
 	"metadata":         true,
 	"blocked_by":       true,
 	"updated_at":       true,
@@ -219,7 +222,7 @@ func (s *PGTeamStore) ListTasks(ctx context.Context, teamID uuid.UUID, orderBy s
 		statusWhere = "AND t.status = 'in_review'"
 	case store.TeamTaskFilterCompleted:
 		statusWhere = "AND t.status IN ('completed','cancelled')"
-	// "", store.TeamTaskFilterAll ("all") → no filter (all statuses)
+		// "", store.TeamTaskFilterAll ("all") → no filter (all statuses)
 	}
 
 	if limit <= 0 {

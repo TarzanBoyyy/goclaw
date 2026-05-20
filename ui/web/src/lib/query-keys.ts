@@ -36,6 +36,7 @@ export const queryKeys = {
     all: ["channels"] as const,
     list: (params: Record<string, unknown>) => ["channels", params] as const,
     detail: (id: string) => ["channels", "detail", id] as const,
+    commands: (channelId: string) => ["channels", channelId, "commands"] as const,
   },
   contacts: {
     all: ["contacts"] as const,

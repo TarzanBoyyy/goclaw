@@ -29,6 +29,10 @@ prompt.md
 ui/web/node_modules/
 ui/web/dist/
 ui/web/.vite/
+ui/engineering/node_modules/
+ui/engineering/dist/
+ui/engineering/.vite/
+internal/webui/dist/
 *.tsbuildinfo
 
 # UI Desktop (Wails + React)

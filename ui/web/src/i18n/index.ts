@@ -10,6 +10,7 @@ import enOverview from "./locales/en/overview.json";
 import enChat from "./locales/en/chat.json";
 import enAgents from "./locales/en/agents.json";
 import enTeams from "./locales/en/teams.json";
+import enEngineering from "./locales/en/engineering.json";
 import enSessions from "./locales/en/sessions.json";
 import enSkills from "./locales/en/skills.json";
 import enCron from "./locales/en/cron.json";
@@ -51,6 +52,7 @@ import viOverview from "./locales/vi/overview.json";
 import viChat from "./locales/vi/chat.json";
 import viAgents from "./locales/vi/agents.json";
 import viTeams from "./locales/vi/teams.json";
+import viEngineering from "./locales/vi/engineering.json";
 import viSessions from "./locales/vi/sessions.json";
 import viSkills from "./locales/vi/skills.json";
 import viCron from "./locales/vi/cron.json";
@@ -92,6 +94,7 @@ import zhOverview from "./locales/zh/overview.json";
 import zhChat from "./locales/zh/chat.json";
 import zhAgents from "./locales/zh/agents.json";
 import zhTeams from "./locales/zh/teams.json";
+import zhEngineering from "./locales/zh/engineering.json";
 import zhSessions from "./locales/zh/sessions.json";
 import zhSkills from "./locales/zh/skills.json";
 import zhCron from "./locales/zh/cron.json";
@@ -138,6 +141,7 @@ function getInitialLanguage(): string {
 const ns = [
   "common", "sidebar", "topbar", "login", "overview", "chat",
   "agents", "teams", "sessions", "skills", "cron", "config",
+  "engineering",
   "channels", "providers", "traces", "events",
   "usage", "approvals", "nodes", "logs", "tools", "mcp", "tts",
   "setup", "memory", "vault", "storage", "pending-messages", "contacts", "activity", "api-keys",
@@ -152,6 +156,7 @@ i18n.use(initReactI18next).init({
     en: {
       common: enCommon, sidebar: enSidebar, topbar: enTopbar, login: enLogin,
       overview: enOverview, chat: enChat, agents: enAgents, teams: enTeams,
+      engineering: enEngineering,
       sessions: enSessions, skills: enSkills, cron: enCron, config: enConfig,
       channels: enChannels, providers: enProviders, traces: enTraces,
       events: enEvents, usage: enUsage,
@@ -171,6 +176,7 @@ i18n.use(initReactI18next).init({
     vi: {
       common: viCommon, sidebar: viSidebar, topbar: viTopbar, login: viLogin,
       overview: viOverview, chat: viChat, agents: viAgents, teams: viTeams,
+      engineering: viEngineering,
       sessions: viSessions, skills: viSkills, cron: viCron, config: viConfig,
       channels: viChannels, providers: viProviders, traces: viTraces,
       events: viEvents, usage: viUsage,
@@ -190,6 +196,7 @@ i18n.use(initReactI18next).init({
     zh: {
       common: zhCommon, sidebar: zhSidebar, topbar: zhTopbar, login: zhLogin,
       overview: zhOverview, chat: zhChat, agents: zhAgents, teams: zhTeams,
+      engineering: zhEngineering,
       sessions: zhSessions, skills: zhSkills, cron: zhCron, config: zhConfig,
       channels: zhChannels, providers: zhProviders, traces: zhTraces,
       events: zhEvents, usage: zhUsage,

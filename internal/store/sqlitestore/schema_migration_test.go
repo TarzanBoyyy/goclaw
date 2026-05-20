@@ -24,6 +24,21 @@ func TestEnsureSchema_FreshDB(t *testing.T) {
 		t.Errorf("schema version = %d, want %d", version, SchemaVersion)
 	}
 
+	for _, table := range []string{
+		"engineering_subtask",
+		"engineering_subtask_status_history",
+		"engineering_task_document",
+		"engineering_task_comment",
+		"engineering_repo_link",
+		"engineering_agent_activity",
+		"engineering_progress_snapshot",
+	} {
+		var name string
+		if err := db.QueryRow("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", table).Scan(&name); err != nil {
+			t.Fatalf("fresh schema missing %s: %v", table, err)
+		}
+	}
+
 	// Verify vault_documents table has expected columns (team_id, custom_scope, summary)
 	rows, err := db.Query("PRAGMA table_info(vault_documents)")
 	if err != nil {

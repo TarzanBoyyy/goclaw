@@ -1,0 +1,18 @@
+{
+  "page": { "title": "Bảng Kỹ thuật", "emptyState": "Không có subtask", "loadError": "Không thể tải bảng" },
+  "toolbar": { "search": "Tìm subtask...", "filterStatus": "Tất cả trạng thái", "filterType": "Tất cả loại", "filterOwner": "Tất cả chủ sở hữu", "blockedOnly": "Chỉ bị chặn", "hasPR": "Có PR" },
+  "status": { "DRAFT": "Nháp", "NEED_CLARIFICATION": "Cần làm rõ", "READY": "Sẵn sàng", "IN_PROGRESS": "Đang thực hiện", "IN_REVIEW": "Đang xem xét", "QA_TESTING": "Kiểm thử QA", "BLOCKED": "Bị chặn", "COMPLETED": "Hoàn thành", "CANCELLED": "Đã hủy" },
+  "docType": { "pm_analysis": "Phân tích PM", "full_description": "Mô tả đầy đủ", "architecture_plan": "Kế hoạch kiến trúc", "architecture_package": "Gói kiến trúc", "coding_plan": "Kế hoạch code", "implementation_result": "Kết quả triển khai", "review_notes": "Ghi chú review", "review_result": "Kết quả review", "qa_report": "Báo cáo QA", "qa_result": "Kết quả QA", "rollout_plan": "Kế hoạch triển khai", "release_note": "Ghi chú phát hành", "retrospective": "Hồi cố", "custom": "Tùy chỉnh", "drive": "Drive" },
+  "subtaskType": { "pm_analysis": "Phân tích PM", "planning": "Lập kế hoạch", "architecture": "Kiến trúc", "backend_implementation": "Backend", "frontend_implementation": "Frontend", "implementation": "Triển khai", "review": "Review", "code_review": "Review code", "qa": "QA", "qa_testing": "Kiểm thử QA", "deploy": "Triển khai", "custom": "Tùy chỉnh" },
+  "card": { "pr": "PR", "blocked": "Bị chặn" },
+  "rail": { "overview": "Tổng quan dự án", "activeSubtasks": "Subtask đang hoạt động", "recentActivity": "Hoạt động gần đây", "noActivity": "Không có hoạt động", "noActive": "Không có subtask đang hoạt động" },
+  "modal": { "edit": "Chỉnh sửa", "save": "Lưu", "cancel": "Hủy", "viewDocument": "Xem tài liệu", "addComment": "Thêm bình luận", "version": "v{{version}}", "updated": "cập nhật {{date}}" },
+  "tab": { "engineering": "Kỹ thuật" },
+  "dragError": "Không thể di chuyển subtask",
+  "comments": { "placeholder": "Thêm bình luận...", "submit": "Gửi", "empty": "Chưa có bình luận" },
+  "repoLinks": { "title": "Liên kết Repo", "empty": "Không có liên kết repo" },
+  "documents": { "title": "Tài liệu", "empty": "Không có tài liệu" },
+  "comments": { "title": "Bình luận", "placeholder": "Thêm bình luận...", "submit": "Gửi", "empty": "Chưa có bình luận" },
+  "progress": { "title": "Tiến độ", "step": "Bước: {{step}}" },
+  "activity": { "title": "Hoạt động", "empty": "Chưa có hoạt động" }
+}

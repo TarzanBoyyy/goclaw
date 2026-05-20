@@ -226,5 +226,27 @@ func init() {
 
 		// Message tool cross-target forward notice
 		MessageCrossTargetForwarded: "📤 Forwarded to %s as requested: %q",
+
+		// Channel commands
+		MsgCommandAlreadyExists:      "command %s already exists",
+		MsgCommandNotFound:           "command not found",
+		MsgCommandNotTelegram:        "command sync is only supported for Telegram channels",
+		MsgCommandCredentialsMissing: "channel credentials are missing or invalid",
+		MsgCommandSyncFailed:         "failed to sync commands: %s",
+
+		// Engineering workflow
+		MsgEngSubtaskNotFound:        "engineering subtask not found",
+		MsgEngParentTaskNotFound:     "parent task not found",
+		MsgEngInvalidTransition:      "invalid status transition: %s -> %s",
+		MsgEngUnauthorizedTransition: "agent type %s is not authorized for this transition",
+		MsgEngGateRequiresHuman:      "this transition requires human approval via the UI",
+		MsgEngInvalidDocType:         "agent type %s cannot edit document type %s",
+		MsgEngInvalidLinkType:        "invalid link_type: %s",
+		MsgEngRepoLinkURLRequired:    "repo_url is required",
+		MsgEngSubtaskTypeRequired:    "subtask_type is required",
+		MsgEngTitleRequired:          "title is required",
+		MsgEngBodyRequired:           "body is required",
+		MsgEngDocTypeRequired:        "doc_type is required",
+		MsgEngNotEngineeringEnabled:  "task is not engineering-enabled",
 	})
 }

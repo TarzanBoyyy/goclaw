@@ -11,6 +11,7 @@
   "nav": {
     "agentTeams": "Agent Link & Team",
     "agents": "Agent",
+    "engineering": "工程",
     "approvals": "审批",
     "importExport": "Import & Export",
     "builtinTools": "内置工具",

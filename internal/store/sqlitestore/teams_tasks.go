@@ -142,8 +142,11 @@ func (s *SQLiteTeamStore) CreateTask(ctx context.Context, task *store.TeamTaskDa
 var allowedTaskUpdateCols = map[string]bool{
 	"subject":          true,
 	"description":      true,
+	"status":           true,
 	"priority":         true,
 	"assignee_user_id": true,
+	"progress_percent": true,
+	"progress_step":    true,
 	"metadata":         true,
 	"blocked_by":       true,
 	"updated_at":       true,

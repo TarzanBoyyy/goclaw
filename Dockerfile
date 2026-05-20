@@ -1,14 +1,18 @@
 # syntax=docker/dockerfile:1
 
-# ENABLE_EMBEDUI controls whether the web UI is built and embedded.
-# Must be declared before first FROM to use in stage selector.
+# ENABLE_EMBEDUI controls whether the main web UI is built and embedded.
+# ENABLE_EMBEDENGINEERINGUI does the same for the standalone engineering app
+# (separate Vite SPA served at /engineering/*). Both default to false so an
+# explicit opt-in is required at build time.
+# Must be declared before first FROM to use in stage selectors.
 ARG ENABLE_EMBEDUI=false
+ARG ENABLE_EMBEDENGINEERINGUI=false
 
-# ── Stage 0: Build Web UI ──
+# ── Stage 0a: Build Web UI ──
 # BuildKit skips this stage entirely when ENABLE_EMBEDUI=false
 # because no downstream stage in the dependency graph references it.
 FROM node:22-alpine AS web-builder
-RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
+RUN corepack enable && corepack prepare pnpm@10.30.1 --activate
 WORKDIR /app
 # Copy .npmrc first so pnpm resolves musl native bindings (needed on Alpine).
 # The lockfile already includes musl entries thanks to supportedArchitectures in .npmrc.
@@ -17,11 +21,29 @@ RUN pnpm install --frozen-lockfile
 COPY ui/web/ .
 RUN pnpm build
 
+# ── Stage 0b: Build Engineering UI ──
+# Same opt-in pattern as web-builder above; BuildKit skips when
+# ENABLE_EMBEDENGINEERINGUI=false.
+FROM node:22-alpine AS engineering-builder
+RUN corepack enable && corepack prepare pnpm@10.30.1 --activate
+WORKDIR /app
+# Copy .npmrc first so pnpm resolves musl native bindings (needed on Alpine).
+COPY ui/engineering/.npmrc ui/engineering/package.json ui/engineering/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY ui/engineering/ .
+RUN pnpm build
+
 # ── Stage selector: pick web-builder output or empty dir ──
 FROM web-builder AS embedui-true
 FROM busybox AS embedui-false
 RUN mkdir -p /app/dist
 FROM embedui-${ENABLE_EMBEDUI} AS web-dist
+
+# ── Stage selector: pick engineering-builder output or empty dir ──
+FROM engineering-builder AS embedengineeringui-true
+FROM busybox AS embedengineeringui-false
+RUN mkdir -p /app/dist
+FROM embedengineeringui-${ENABLE_EMBEDENGINEERINGUI} AS engineering-dist
 
 # ── Stage 1: Build Go ──
 FROM golang:1.26-bookworm AS builder
@@ -40,16 +62,22 @@ ARG ENABLE_OTEL=false
 ARG ENABLE_TSNET=false
 ARG ENABLE_REDIS=false
 ARG ENABLE_EMBEDUI=false
+ARG ENABLE_EMBEDENGINEERINGUI=false
 ARG VERSION=
 
 # Copy web UI dist — from web-builder when ENABLE_EMBEDUI=true, empty dir otherwise.
 COPY --from=web-dist /app/dist /src/internal/webui/dist
+# Copy engineering UI dist — from engineering-builder when ENABLE_EMBEDENGINEERINGUI=true, empty dir otherwise.
+COPY --from=engineering-dist /app/dist /src/internal/engineeringui/dist
 
 RUN set -eux; \
     if [ -z "$VERSION" ] && [ -f VERSION ]; then VERSION=$(cat VERSION); fi; \
     if [ -z "$VERSION" ]; then VERSION="dev"; fi; \
     TAGS=""; \
     if [ "$ENABLE_EMBEDUI" = "true" ]; then TAGS="embedui"; fi; \
+    if [ "$ENABLE_EMBEDENGINEERINGUI" = "true" ]; then \
+        if [ -n "$TAGS" ]; then TAGS="$TAGS,embedengineeringui"; else TAGS="embedengineeringui"; fi; \
+    fi; \
     if [ "$ENABLE_OTEL" = "true" ]; then \
         if [ -n "$TAGS" ]; then TAGS="$TAGS,otel"; else TAGS="otel"; fi; \
     fi; \

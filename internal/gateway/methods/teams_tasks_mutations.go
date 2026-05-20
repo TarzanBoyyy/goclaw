@@ -92,7 +92,7 @@ func (m *TeamsMethods) handleTaskCreate(ctx context.Context, client *gateway.Cli
 	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{"task": task}))
 
 	if m.msgBus != nil {
-		m.msgBus.Broadcast(taskBusEvent(protocol.EventTeamTaskCreated, protocol.TeamTaskEventPayload{
+		m.msgBus.Broadcast(taskBusEvent(ctx, protocol.EventTeamTaskCreated, protocol.TeamTaskEventPayload{
 			TeamID:     teamID.String(),
 			TaskID:     task.ID.String(),
 			TaskNumber: task.TaskNumber,
@@ -107,7 +107,7 @@ func (m *TeamsMethods) handleTaskCreate(ctx context.Context, client *gateway.Cli
 		}))
 
 		if autoAssignedAgentID != uuid.Nil {
-			m.msgBus.Broadcast(taskBusEvent(protocol.EventTeamTaskAssigned, protocol.TeamTaskEventPayload{
+			m.msgBus.Broadcast(taskBusEvent(ctx, protocol.EventTeamTaskAssigned, protocol.TeamTaskEventPayload{
 				TeamID:        teamID.String(),
 				TaskID:        task.ID.String(),
 				Status:        store.TeamTaskStatusInProgress,
@@ -183,7 +183,7 @@ func (m *TeamsMethods) handleTaskAssign(ctx context.Context, client *gateway.Cli
 	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{"ok": true}))
 
 	if m.msgBus != nil {
-		m.msgBus.Broadcast(taskBusEvent(protocol.EventTeamTaskAssigned, protocol.TeamTaskEventPayload{
+		m.msgBus.Broadcast(taskBusEvent(ctx, protocol.EventTeamTaskAssigned, protocol.TeamTaskEventPayload{
 			TeamID:    teamID.String(),
 			TaskID:    taskID.String(),
 			Status:    store.TeamTaskStatusInProgress,
@@ -255,7 +255,7 @@ func (m *TeamsMethods) handleTaskDelete(ctx context.Context, client *gateway.Cli
 	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{"ok": true}))
 
 	if m.msgBus != nil {
-		m.msgBus.Broadcast(taskBusEvent(protocol.EventTeamTaskDeleted, protocol.TeamTaskEventPayload{
+		m.msgBus.Broadcast(taskBusEvent(ctx, protocol.EventTeamTaskDeleted, protocol.TeamTaskEventPayload{
 			TeamID:    teamID.String(),
 			TaskID:    taskID.String(),
 			Status:    task.Status,
@@ -319,7 +319,7 @@ func (m *TeamsMethods) handleTaskDeleteBulk(ctx context.Context, client *gateway
 	// Broadcast delete event per task for real-time UI sync.
 	if m.msgBus != nil {
 		for _, id := range deleted {
-			m.msgBus.Broadcast(taskBusEvent(protocol.EventTeamTaskDeleted, protocol.TeamTaskEventPayload{
+			m.msgBus.Broadcast(taskBusEvent(ctx, protocol.EventTeamTaskDeleted, protocol.TeamTaskEventPayload{
 				TeamID:    teamID.String(),
 				TaskID:    id.String(),
 				UserID:    client.UserID(),
@@ -329,6 +329,131 @@ func (m *TeamsMethods) handleTaskDeleteBulk(ctx context.Context, client *gateway
 				ActorID:   client.UserID(),
 			}))
 		}
+	}
+}
+
+// --- Task Update Workflow Status ---
+
+type updateWorkflowStatusParams struct {
+	TeamID   string `json:"teamId"`
+	TaskID   string `json:"taskId"`
+	ToStatus string `json:"toStatus"`
+	Note     string `json:"note,omitempty"`
+}
+
+type updateWorkflowStatusResult struct {
+	Task         *store.TeamTaskData `json:"task"`
+	FromStatus   string              `json:"fromStatus"`
+	ToStatus     string              `json:"toStatus"`
+	ParentStatus string              `json:"parentStatus"`
+}
+
+// applyWorkflowStatusUpdate is the pure decision step for a substatus change.
+// It mutates `task.Metadata` and `task.Status` in place and returns:
+//   - fromStatus: the substatus before the call (may be "")
+//   - parentStatus: the new parent status implied by toStatus
+//   - changed: true when a write needs to be persisted (false on same-state)
+//
+// Caller is responsible for validating toStatus and authorizing the call.
+func applyWorkflowStatusUpdate(task *store.TeamTaskData, toStatus, actor, note string) (fromStatus, parentStatus string, changed bool) {
+	if task.Metadata == nil {
+		task.Metadata = make(map[string]any)
+	}
+	if ws, ok := task.Metadata["workflowStatus"].(string); ok {
+		fromStatus = ws
+	}
+	parentStatus = store.ParentStatusFromWorkflow(toStatus)
+	if fromStatus == toStatus {
+		return fromStatus, parentStatus, false
+	}
+	store.AppendWorkflowHistory(task.Metadata, fromStatus, toStatus, actor, note)
+	task.Metadata["workflowStatus"] = toStatus
+	task.Status = parentStatus
+	return fromStatus, parentStatus, true
+}
+
+func (m *TeamsMethods) handleTaskUpdateWorkflowStatus(ctx context.Context, client *gateway.Client, req *protocol.RequestFrame) {
+	var params updateWorkflowStatusParams
+	locale, ok := m.parseTaskParams(ctx, client, req, &params)
+	if !ok {
+		return
+	}
+
+	teamID, err := uuid.Parse(params.TeamID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgInvalidID, "teamId")))
+		return
+	}
+	taskID, err := uuid.Parse(params.TaskID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgInvalidID, "taskId")))
+		return
+	}
+
+	// Validate to_status against known workflow statuses.
+	if !store.IsValidWorkflowStatus(params.ToStatus) {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, fmt.Sprintf("unknown workflow status: %s", params.ToStatus)))
+		return
+	}
+
+	// Validate task belongs to team (prevent IDOR).
+	task, err := m.teamStore.GetTask(ctx, taskID)
+	if err != nil {
+		if errors.Is(err, store.ErrTaskNotFound) {
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound, i18n.T(locale, i18n.MsgNotFound, "task", "")))
+		} else {
+			slog.Warn("teams.tasks.update-workflow-status get failed", "task_id", taskID, "error", err)
+			client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		}
+		return
+	}
+	if task.TeamID != teamID {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrNotFound, i18n.T(locale, i18n.MsgNotFound, "task", "")))
+		return
+	}
+
+	fromStatus, parentStatus, changed := applyWorkflowStatusUpdate(task, params.ToStatus, client.UserID(), params.Note)
+
+	// Idempotent same-state: return success without write.
+	if !changed {
+		client.SendResponse(protocol.NewOKResponse(req.ID, &updateWorkflowStatusResult{
+			Task:         task,
+			FromStatus:   fromStatus,
+			ToStatus:     params.ToStatus,
+			ParentStatus: parentStatus,
+		}))
+		return
+	}
+
+	// Persist metadata update and status change atomically via UpdateTask.
+	updates := map[string]any{
+		"metadata": task.Metadata,
+		"status":   task.Status,
+	}
+	if err := m.teamStore.UpdateTask(ctx, taskID, updates); err != nil {
+		slog.Warn("teams.tasks.update-workflow-status update failed", "task_id", taskID, "error", err)
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "")))
+		return
+	}
+
+	client.SendResponse(protocol.NewOKResponse(req.ID, &updateWorkflowStatusResult{
+		Task:         task,
+		FromStatus:   fromStatus,
+		ToStatus:     params.ToStatus,
+		ParentStatus: parentStatus,
+	}))
+
+	if m.msgBus != nil {
+		m.msgBus.Broadcast(taskBusEvent(ctx, protocol.EventTeamTaskUpdated, protocol.TeamTaskEventPayload{
+			TeamID:    teamID.String(),
+			TaskID:    taskID.String(),
+			UserID:    client.UserID(),
+			Channel:   task.Channel,
+			ChatID:    task.ChatID,
+			Timestamp: taskNowUTC(),
+			ActorType: "human",
+			ActorID:   client.UserID(),
+		}))
 	}
 }
 

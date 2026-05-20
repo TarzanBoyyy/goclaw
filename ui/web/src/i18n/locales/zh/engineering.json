@@ -1,0 +1,18 @@
+{
+  "page": { "title": "工程看板", "emptyState": "没有子任务", "loadError": "加载看板失败" },
+  "toolbar": { "search": "搜索子任务...", "filterStatus": "所有状态", "filterType": "所有类型", "filterOwner": "所有负责人", "blockedOnly": "仅阻塞", "hasPR": "有PR" },
+  "status": { "DRAFT": "草稿", "NEED_CLARIFICATION": "需要澄清", "READY": "就绪", "IN_PROGRESS": "进行中", "IN_REVIEW": "审查中", "QA_TESTING": "QA测试", "BLOCKED": "已阻塞", "COMPLETED": "已完成", "CANCELLED": "已取消" },
+  "docType": { "pm_analysis": "PM分析", "full_description": "完整描述", "architecture_plan": "架构计划", "architecture_package": "架构包", "coding_plan": "编码计划", "implementation_result": "实现结果", "review_notes": "审查备注", "review_result": "审查结果", "qa_report": "QA报告", "qa_result": "QA结果", "rollout_plan": "发布计划", "release_note": "发布说明", "retrospective": "回顾", "custom": "自定义", "drive": "Drive" },
+  "subtaskType": { "pm_analysis": "PM分析", "planning": "规划", "architecture": "架构", "backend_implementation": "后端", "frontend_implementation": "前端", "implementation": "实现", "review": "审查", "code_review": "代码审查", "qa": "QA", "qa_testing": "QA测试", "deploy": "部署", "custom": "自定义" },
+  "card": { "pr": "PR", "blocked": "已阻塞" },
+  "rail": { "overview": "项目概览", "activeSubtasks": "活跃子任务", "recentActivity": "最近活动", "noActivity": "暂无活动", "noActive": "暂无活跃子任务" },
+  "modal": { "edit": "编辑", "save": "保存", "cancel": "取消", "viewDocument": "查看文档", "addComment": "添加评论", "version": "v{{version}}", "updated": "更新于 {{date}}" },
+  "tab": { "engineering": "工程" },
+  "dragError": "移动子任务失败",
+  "comments": { "placeholder": "添加评论...", "submit": "提交", "empty": "暂无评论" },
+  "repoLinks": { "title": "代码库链接", "empty": "暂无代码库链接" },
+  "documents": { "title": "文档", "empty": "暂无文档" },
+  "comments": { "title": "评论", "placeholder": "添加评论...", "submit": "提交", "empty": "暂无评论" },
+  "progress": { "title": "进度", "step": "步骤：{{step}}" },
+  "activity": { "title": "活动", "empty": "暂无活动" }
+}

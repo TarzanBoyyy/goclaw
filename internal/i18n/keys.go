@@ -228,4 +228,26 @@ const (
 	MsgHookBudgetExceeded          = "hook.budget_exceeded"           // "tenant hook token budget exceeded"
 	MsgHookPerTurnCapReached       = "hook.per_turn_cap_reached"      // "hook invocation per-turn cap reached"
 	MsgHookBuiltinReadOnly         = "hook.builtin_readonly"          // "builtin hooks are read-only except for the enabled toggle"
+
+	// --- Channel commands ---
+	MsgCommandAlreadyExists      = "error.command_already_exists"       // "command %s already exists"
+	MsgCommandNotFound           = "error.command_not_found"            // "command not found"
+	MsgCommandNotTelegram        = "error.command_not_telegram"         // "command sync is only supported for Telegram channels"
+	MsgCommandCredentialsMissing = "error.command_credentials_missing"  // "channel credentials are missing or invalid"
+	MsgCommandSyncFailed         = "error.command_sync_failed"          // "failed to sync commands: %s"
+
+	// --- Engineering workflow ---
+	MsgEngSubtaskNotFound        = "error.eng_subtask_not_found"
+	MsgEngParentTaskNotFound     = "error.eng_parent_task_not_found"
+	MsgEngInvalidTransition      = "error.eng_invalid_transition"
+	MsgEngUnauthorizedTransition = "error.eng_unauthorized_transition"
+	MsgEngGateRequiresHuman      = "error.eng_gate_requires_human"
+	MsgEngInvalidDocType         = "error.eng_invalid_doc_type"
+	MsgEngInvalidLinkType        = "error.eng_invalid_link_type"
+	MsgEngRepoLinkURLRequired    = "error.eng_repo_link_url_required"
+	MsgEngSubtaskTypeRequired    = "error.eng_subtask_type_required"
+	MsgEngTitleRequired          = "error.eng_title_required"
+	MsgEngBodyRequired           = "error.eng_body_required"
+	MsgEngDocTypeRequired        = "error.eng_doc_type_required"
+	MsgEngNotEngineeringEnabled  = "error.eng_not_engineering_enabled"
 )
