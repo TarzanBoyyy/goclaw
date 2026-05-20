@@ -3,9 +3,12 @@ package engineering
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
+	gh "github.com/nextlevelbuilder/goclaw/internal/integrations/github"
+	st "github.com/nextlevelbuilder/goclaw/internal/store"
 )
 
 // RepoLinkService manages engineering repo/branch/PR/commit links.
@@ -57,6 +60,49 @@ func (s *RepoLinkService) Add(ctx context.Context, input AddRepoLinkInput) (*Eng
 	}
 	if err := s.engStore.CreateRepoLink(ctx, r); err != nil {
 		return nil, err
+	}
+	if input.LinkType == LinkTypePR && input.PullRequestURL != nil && *input.PullRequestURL != "" {
+		tenantID := st.TenantIDFromContext(ctx)
+		if tenantID != uuid.Nil {
+			if pat, err := gh.GetPAT(ctx, tenantID); err == nil && pat != "" {
+				if enriched, err := gh.EnrichRepoLink(ctx, gh.NewClient(pat), r.ID, *input.PullRequestURL); err == nil && enriched != nil {
+					row := &st.GithubEnrichmentRow{
+						ID:             uuid.Must(uuid.NewV7()),
+						RepoLinkID:     r.ID,
+						TenantID:       tenantID,
+						ParentTaskID:   input.ParentTaskID,
+						LinkType:       input.LinkType,
+						PullRequestURL: input.PullRequestURL,
+						PRState:        enriched.PRState,
+						PRTitle:        enriched.PRTitle,
+						PRAuthor:       enriched.PRAuthor,
+						Additions:      enriched.Additions,
+						Deletions:      enriched.Deletions,
+						ChangedFiles:   enriched.ChangedFiles,
+						CIURL:          enriched.CIURL,
+						MergedAt:       enriched.MergedAt,
+						ClosedAt:       enriched.ClosedAt,
+						EnrichedAt:     enriched.EnrichedAt,
+						Raw:            enriched.Raw,
+					}
+					if enriched.ReviewState != nil {
+						v := string(*enriched.ReviewState)
+						row.ReviewState = &v
+					}
+					if enriched.CIState != nil {
+						v := string(*enriched.CIState)
+						row.CIState = &v
+					}
+					if err := s.engStore.UpsertGithubEnrichment(ctx, row); err != nil {
+						slog.Warn("engineering.repo_link github enrichment save failed", "repo_link_id", r.ID, "error", err)
+					}
+				} else if err != nil {
+					slog.Warn("engineering.repo_link github enrichment failed", "repo_link_id", r.ID, "error", err)
+				}
+			} else if err != nil {
+				slog.Warn("engineering.repo_link github token unavailable", "repo_link_id", r.ID, "error", err)
+			}
+		}
 	}
 	return r, nil
 }
