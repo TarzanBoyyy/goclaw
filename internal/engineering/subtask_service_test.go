@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	st "github.com/nextlevelbuilder/goclaw/internal/store"
 )
 
 // ============================================================
@@ -147,6 +149,15 @@ func (s *stubStore) UpsertDriveDoc(_ context.Context, d *DriveDocRow) error {
 	}
 	s.driveDocs[d.DocumentID] = d
 	return nil
+}
+func (s *stubStore) GetGithubEnrichment(_ context.Context, _ uuid.UUID) (*st.GithubEnrichmentRow, error) {
+	return nil, ErrRepoLinkNotFound
+}
+func (s *stubStore) UpsertGithubEnrichment(_ context.Context, _ *st.GithubEnrichmentRow) error {
+	return nil
+}
+func (s *stubStore) ListStaleEnrichments(_ context.Context, _ int) ([]st.GithubEnrichmentRow, error) {
+	return nil, nil
 }
 func (s *stubStore) CreateComment(_ context.Context, c *EngineeringComment) error {
 	s.comments = append(s.comments, *c)

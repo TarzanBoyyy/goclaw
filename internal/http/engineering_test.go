@@ -12,7 +12,7 @@ func TestEngineeringHandler_RequiresAuth(t *testing.T) {
 	InitGatewayToken("test-token")
 	t.Cleanup(func() { InitGatewayToken("") })
 
-	h := NewEngineeringHandler(nil, nil, nil)
+	h := NewEngineeringHandler(nil, nil, nil, nil)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
 

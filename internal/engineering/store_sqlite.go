@@ -662,26 +662,6 @@ func nullUUID(id *uuid.UUID) any {
 	return id.String()
 }
 
-type githubEnrichmentScanner interface { Scan(dest ...any) error }
-
-func scanGithubEnrichmentRow(row githubEnrichmentScanner) (*st.GithubEnrichmentRow, error) {
-	var e st.GithubEnrichmentRow
-	var raw string
-	err := row.Scan(
-		&e.ID, &e.RepoLinkID, &e.TenantID, &e.ParentTaskID, &e.LinkType, &e.PullRequestURL,
-		&e.PRState, &e.PRTitle, &e.PRAuthor, &e.CommitsAhead, &e.CommitsBehind, &e.Additions,
-		&e.Deletions, &e.ChangedFiles, &e.ReviewState, &e.CIState, &e.CIURL, &e.MergedAt,
-		&e.ClosedAt, &e.EnrichedAt, &e.EnrichError, &raw, &e.ConsecutiveFailures, &e.CreatedAt, &e.UpdatedAt,
-	)
-	if err != nil {
-		return nil, err
-	}
-	if raw != "" {
-		e.Raw = []byte(raw)
-	}
-	return &e, nil
-}
-
 // ============================================================
 // Transaction support
 // ============================================================
