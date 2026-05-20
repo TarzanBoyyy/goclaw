@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -619,23 +620,131 @@ func (h *EngineeringHandler) handleRefreshDriveDocument(w http.ResponseWriter, r
 }
 
 func (h *EngineeringHandler) handleGoogleOAuthStart(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "google oauth not wired"})
+	state := uuid.Must(uuid.NewV7()).String()
+	// Store state in a short-lived cookie for CSRF validation
+	http.SetCookie(w, &http.Cookie{
+		Name:     "google_oauth_state",
+		Value:    state,
+		Path:     "/",
+		MaxAge:   300, // 5 minutes
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
+
+	redirectURI := driveRedirectURI(r)
+	authURL, err := intdrive.BuildOAuthURL(r.Context(), redirectURI, state)
+	if err != nil {
+		h.writeErr(w, r, err, "google oauth start")
+		return
+	}
+	http.Redirect(w, r, authURL, http.StatusFound)
 }
 
 func (h *EngineeringHandler) handleGoogleOAuthCallback(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "google oauth not wired"})
+	// Validate state
+	stateCookie, err := r.Cookie("google_oauth_state")
+	if err != nil || stateCookie.Value != r.URL.Query().Get("state") {
+		writeError(w, http.StatusBadRequest, protocol.ErrInvalidRequest, "invalid OAuth state")
+		return
+	}
+	// Clear state cookie
+	http.SetCookie(w, &http.Cookie{Name: "google_oauth_state", MaxAge: -1, Path: "/"})
+
+	code := r.URL.Query().Get("code")
+	if code == "" {
+		writeError(w, http.StatusBadRequest, protocol.ErrInvalidRequest, "missing authorization code")
+		return
+	}
+
+	userID := store.UserIDFromContext(r.Context())
+	if userID == "" {
+		writeError(w, http.StatusUnauthorized, protocol.ErrUnauthorized, "user ID required")
+		return
+	}
+
+	redirectURI := driveRedirectURI(r)
+	creds, err := intdrive.ExchangeCode(r.Context(), code, redirectURI)
+	if err != nil {
+		h.writeErr(w, r, err, "google oauth exchange")
+		return
+	}
+
+	// Store credentials (refresh token encrypted with client secret as key)
+	if err := intdrive.StoreOAuthCredentials(r.Context(), userID, "", creds); err != nil {
+		h.writeErr(w, r, err, "store google credentials")
+		return
+	}
+
+	// Redirect to frontend settings page
+	http.Redirect(w, r, "/settings?google_connected=true", http.StatusFound)
 }
 
 func (h *EngineeringHandler) handleGoogleOAuthStatus(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"authenticated": false})
+	userID := store.UserIDFromContext(r.Context())
+	if userID == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"configured": false, "scopes": []string{}, "tokenLastUsed": nil})
+		return
+	}
+	configured, lastUsed, scopes, err := intdrive.GoogleOAuthConfigured(r.Context(), userID)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"configured": false, "scopes": []string{}, "tokenLastUsed": nil})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"configured": configured, "scopes": scopes, "tokenLastUsed": lastUsed})
 }
 
 func (h *EngineeringHandler) handleGoogleOAuthRevoke(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "revoked"})
+	userID := store.UserIDFromContext(r.Context())
+	if userID == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"configured": false})
+		return
+	}
+	// Best-effort revoke at Google
+	creds, err := intdrive.LoadOAuthCredentials(r.Context(), userID, "")
+	if err == nil && creds.AccessToken != "" {
+		_ = intdrive.RevokeToken(r.Context(), creds.AccessToken)
+	}
+	// Delete local credentials regardless
+	_ = intdrive.DeleteOAuthCredentials(r.Context(), userID)
+	writeJSON(w, http.StatusOK, map[string]any{"configured": false})
 }
 
 func (h *EngineeringHandler) handleDrivePickerToken(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"token": "", "expiresAt": time.Now().UTC(), "developerKey": ""})
+	userID := store.UserIDFromContext(r.Context())
+	if userID == "" {
+		writeError(w, http.StatusUnauthorized, protocol.ErrUnauthorized, "user ID required")
+		return
+	}
+	configured, _, _, err := intdrive.GoogleOAuthConfigured(r.Context(), userID)
+	if err != nil || !configured {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{
+			"error":       "google_oauth_required",
+			"redirectUrl": "/v1/integrations/oauth/google/start",
+		})
+		return
+	}
+	clientID, _, err := intdrive.GoogleClientCredentials(r.Context())
+	if err != nil {
+		h.writeErr(w, r, err, "google client credentials")
+		return
+	}
+	// Generate a simple token (in production, use JWT signed with a server secret)
+	token := uuid.Must(uuid.NewV7()).String()
+	expiresAt := time.Now().Add(1 * time.Hour).UTC()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token":        token,
+		"expiresAt":    expiresAt,
+		"developerKey": clientID,
+	})
+}
+
+// driveRedirectURI computes the OAuth redirect URI from the request.
+func driveRedirectURI(r *http.Request) string {
+	scheme := "https"
+	if r.TLS == nil && r.Header.Get("X-Forwarded-Proto") != "https" {
+		scheme = "http"
+	}
+	return fmt.Sprintf("%s://%s/v1/integrations/oauth/google/callback", scheme, r.Host)
 }
 
 func (h *EngineeringHandler) handleListComments(w http.ResponseWriter, r *http.Request) {
