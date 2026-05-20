@@ -146,11 +146,16 @@ func (d *gatewayDeps) wireHTTPHandlersOnServer(
 
 	// Engineering workflow API (subtasks, docs, comments, repo links, board query).
 	if d.pgStores != nil && d.pgStores.DB != nil && d.pgStores.Teams != nil {
-		d.server.SetEngineeringHandler(httpapi.NewEngineeringHandler(
+		h := httpapi.NewEngineeringHandler(
 			engineering.NewStore(d.pgStores.DB),
 			d.pgStores.Teams,
+			d.pgStores.Tenants,
 			d.msgBus,
-		))
+		)
+		if d.pgStores.ConfigSecrets != nil {
+			h.SetDriveSecrets(d.pgStores.ConfigSecrets)
+		}
+		d.server.SetEngineeringHandler(h)
 	}
 
 	if d.pgStores != nil && d.pgStores.APIKeys != nil {

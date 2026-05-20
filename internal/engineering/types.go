@@ -1,6 +1,7 @@
 package engineering
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -97,25 +98,25 @@ const (
 
 // EngineeringSubtask is the primary execution unit for engineering-enabled tasks.
 type EngineeringSubtask struct {
-	ID            uuid.UUID  `json:"id" db:"id"`
-	ParentTaskID  uuid.UUID  `json:"parentTaskId" db:"parent_task_id"`
-	TenantID      uuid.UUID  `json:"tenantId" db:"tenant_id"`
-	TeamID        uuid.UUID  `json:"teamId" db:"team_id"`
-	SubtaskType   string     `json:"subtaskType" db:"subtask_type"`
-	Title         string     `json:"title" db:"title"`
-	Description   *string    `json:"description,omitempty" db:"description"`
-	Status        string     `json:"status" db:"status"`
-	OwnerAgentID  *uuid.UUID `json:"ownerAgentId,omitempty" db:"owner_agent_id"`
-	SortOrder     int        `json:"sortOrder" db:"sort_order"`
-	Priority      *string    `json:"priority,omitempty" db:"priority"`
+	ID            uuid.UUID       `json:"id" db:"id"`
+	ParentTaskID  uuid.UUID       `json:"parentTaskId" db:"parent_task_id"`
+	TenantID      uuid.UUID       `json:"tenantId" db:"tenant_id"`
+	TeamID        uuid.UUID       `json:"teamId" db:"team_id"`
+	SubtaskType   string          `json:"subtaskType" db:"subtask_type"`
+	Title         string          `json:"title" db:"title"`
+	Description   *string         `json:"description,omitempty" db:"description"`
+	Status        string          `json:"status" db:"status"`
+	OwnerAgentID  *uuid.UUID      `json:"ownerAgentId,omitempty" db:"owner_agent_id"`
+	SortOrder     int             `json:"sortOrder" db:"sort_order"`
+	Priority      *string         `json:"priority,omitempty" db:"priority"`
 	BlockedReason *string    `json:"blockedReason,omitempty" db:"blocked_reason"`
-	Metadata      map[string]any `json:"metadata,omitempty" db:"metadata"`
-	StartedAt     *time.Time `json:"startedAt,omitempty" db:"started_at"`
-	CompletedAt   *time.Time `json:"completedAt,omitempty" db:"completed_at"`
-	CreatedAt     time.Time  `json:"createdAt" db:"created_at"`
-	UpdatedAt     time.Time  `json:"updatedAt" db:"updated_at"`
-	CreatedBy     *uuid.UUID `json:"createdBy,omitempty" db:"created_by"`
-	UpdatedBy     *uuid.UUID `json:"updatedBy,omitempty" db:"updated_by"`
+	Metadata      map[string]any   `json:"metadata,omitempty" db:"metadata"`
+	StartedAt     *time.Time       `json:"startedAt,omitempty" db:"started_at"`
+	CompletedAt   *time.Time       `json:"completedAt,omitempty" db:"completed_at"`
+	CreatedAt     time.Time        `json:"createdAt" db:"created_at"`
+	UpdatedAt     time.Time        `json:"updatedAt" db:"updated_at"`
+	CreatedBy     *uuid.UUID       `json:"createdBy,omitempty" db:"created_by"`
+	UpdatedBy     *uuid.UUID       `json:"updatedBy,omitempty" db:"updated_by"`
 }
 
 // EngineeringSubtaskStatusHistory is an immutable audit row for every status change.
@@ -147,6 +148,30 @@ type EngineeringDocument struct {
 	UpdatedAt       time.Time  `json:"updatedAt" db:"updated_at"`
 	CreatedBy       *uuid.UUID `json:"createdBy,omitempty" db:"created_by"`
 	UpdatedBy       *uuid.UUID `json:"updatedBy,omitempty" db:"updated_by"`
+}
+
+// DriveDocRow stores Google Drive sync metadata for engineering documents.
+type DriveDocRow struct {
+	ID           uuid.UUID       `json:"id" db:"id"`
+	DocumentID   uuid.UUID       `json:"documentId" db:"document_id"`
+	DriveFileID  string          `json:"driveFileId" db:"drive_file_id"`
+	DriveMime    *string         `json:"driveMime,omitempty" db:"drive_mime"`
+	DriveURL     *string         `json:"driveUrl,omitempty" db:"drive_url"`
+	EmbedURL     *string         `json:"embedUrl,omitempty" db:"embed_url"`
+	ThumbnailURL *string         `json:"thumbnailUrl,omitempty" db:"thumbnail_url"`
+	OwnerEmail   *string         `json:"ownerEmail,omitempty" db:"owner_email"`
+	DriveModified *time.Time      `json:"driveModified,omitempty" db:"drive_modified"`
+	LastSyncedAt  *time.Time      `json:"lastSyncedAt,omitempty" db:"last_synced_at"`
+	SyncError     *string         `json:"syncError,omitempty" db:"sync_error"`
+	Raw           json.RawMessage `json:"raw,omitempty" db:"raw"`
+	CreatedAt    time.Time       `json:"createdAt" db:"created_at"`
+	UpdatedAt    time.Time       `json:"updatedAt" db:"updated_at"`
+}
+
+// EngineeringDocumentWithDrive is returned when drive metadata is available.
+type EngineeringDocumentWithDrive struct {
+	EngineeringDocument
+	Drive *DriveDocRow `json:"drive,omitempty"`
 }
 
 // EngineeringComment is an engineering-specific comment separate from TaskCommentStore.

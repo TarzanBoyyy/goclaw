@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	st "github.com/nextlevelbuilder/goclaw/internal/store"
 )
 
 // Store is the persistence interface for the engineering workflow subsystem.
@@ -33,6 +34,8 @@ type Store interface {
 	GetDocument(ctx context.Context, parentTaskID uuid.UUID, docType string) (*EngineeringDocument, error)
 	GetDocumentByID(ctx context.Context, id uuid.UUID) (*EngineeringDocument, error)
 	ListDocuments(ctx context.Context, parentTaskID uuid.UUID) ([]EngineeringDocument, error)
+	GetDriveDoc(ctx context.Context, documentID uuid.UUID) (*DriveDocRow, error)
+	UpsertDriveDoc(ctx context.Context, d *DriveDocRow) error
 
 	// --- Comments ---
 
@@ -47,6 +50,11 @@ type Store interface {
 	ListRepoLinks(ctx context.Context, parentTaskID uuid.UUID) ([]EngineeringRepoLink, error)
 	UpdateRepoLink(ctx context.Context, id uuid.UUID, updates map[string]any) error
 	DeleteRepoLink(ctx context.Context, id uuid.UUID) error
+
+	// --- GitHub enrichment ---
+	GetGithubEnrichment(ctx context.Context, repoLinkID uuid.UUID) (*st.GithubEnrichmentRow, error)
+	UpsertGithubEnrichment(ctx context.Context, e *st.GithubEnrichmentRow) error
+	ListStaleEnrichments(ctx context.Context, limit int) ([]st.GithubEnrichmentRow, error)
 
 	// --- Activity ---
 

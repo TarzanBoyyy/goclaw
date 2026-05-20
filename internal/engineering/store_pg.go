@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
+	st "github.com/nextlevelbuilder/goclaw/internal/store"
 )
 
 // PGStore is the PostgreSQL implementation of Store.
@@ -243,6 +245,53 @@ func (s *PGStore) ListDocuments(ctx context.Context, parentTaskID uuid.UUID) ([]
 	return result, rows.Err()
 }
 
+func (s *PGStore) GetDriveDoc(ctx context.Context, documentID uuid.UUID) (*DriveDocRow, error) {
+	row := s.txOrDB(ctx).QueryRowContext(ctx, `
+		SELECT id, document_id, drive_file_id, drive_mime, drive_url, embed_url,
+		       thumbnail_url, owner_email, drive_modified, last_synced_at, sync_error,
+		       raw, created_at, updated_at
+		FROM engineering_drive_doc WHERE document_id = $1`, documentID)
+	var d DriveDocRow
+	if err := row.Scan(
+		&d.ID, &d.DocumentID, &d.DriveFileID, &d.DriveMime, &d.DriveURL, &d.EmbedURL,
+		&d.ThumbnailURL, &d.OwnerEmail, &d.DriveModified, &d.LastSyncedAt, &d.SyncError,
+		&d.Raw, &d.CreatedAt, &d.UpdatedAt,
+	); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &d, nil
+}
+
+func (s *PGStore) UpsertDriveDoc(ctx context.Context, d *DriveDocRow) error {
+	if d.ID == uuid.Nil {
+		d.ID = uuid.Must(uuid.NewV7())
+	}
+	_, err := s.txOrDB(ctx).ExecContext(ctx, `
+		INSERT INTO engineering_drive_doc
+		  (id, document_id, drive_file_id, drive_mime, drive_url, embed_url, thumbnail_url,
+		   owner_email, drive_modified, last_synced_at, sync_error, raw, created_at, updated_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+		ON CONFLICT (document_id) DO UPDATE SET
+		  drive_file_id = EXCLUDED.drive_file_id,
+		  drive_mime = EXCLUDED.drive_mime,
+		  drive_url = EXCLUDED.drive_url,
+		  embed_url = EXCLUDED.embed_url,
+		  thumbnail_url = EXCLUDED.thumbnail_url,
+		  owner_email = EXCLUDED.owner_email,
+		  drive_modified = EXCLUDED.drive_modified,
+		  last_synced_at = EXCLUDED.last_synced_at,
+		  sync_error = EXCLUDED.sync_error,
+		  raw = EXCLUDED.raw,
+		  updated_at = EXCLUDED.updated_at`,
+		d.ID, d.DocumentID, d.DriveFileID, d.DriveMime, d.DriveURL, d.EmbedURL, d.ThumbnailURL,
+		d.OwnerEmail, d.DriveModified, d.LastSyncedAt, d.SyncError, d.Raw, d.CreatedAt, d.UpdatedAt,
+	)
+	return err
+}
+
 // ============================================================
 // Comments
 // ============================================================
@@ -366,6 +415,81 @@ func (s *PGStore) UpdateRepoLink(ctx context.Context, id uuid.UUID, updates map[
 func (s *PGStore) DeleteRepoLink(ctx context.Context, id uuid.UUID) error {
 	_, err := s.txOrDB(ctx).ExecContext(ctx, "DELETE FROM engineering_repo_link WHERE id = $1", id)
 	return err
+}
+
+func (s *PGStore) GetGithubEnrichment(ctx context.Context, repoLinkID uuid.UUID) (*st.GithubEnrichmentRow, error) {
+	row := s.txOrDB(ctx).QueryRowContext(ctx, `
+		SELECT id, repo_link_id, tenant_id, parent_task_id, link_type, pull_request_url,
+		       pr_state, pr_title, pr_author, commits_ahead, commits_behind, additions,
+		       deletions, changed_files, review_state, ci_state, ci_url, merged_at,
+		       closed_at, enriched_at, enrich_error, raw, consecutive_failures, created_at, updated_at
+		FROM engineering_github_enrichment WHERE repo_link_id = $1`, repoLinkID)
+	return scanGithubEnrichmentRow(row)
+}
+
+func (s *PGStore) UpsertGithubEnrichment(ctx context.Context, e *st.GithubEnrichmentRow) error {
+	if e.ID == uuid.Nil { e.ID = uuid.Must(uuid.NewV7()) }
+	now := time.Now().UTC()
+	if e.CreatedAt == nil { e.CreatedAt = &now }
+	e.UpdatedAt = &now
+	_, err := s.txOrDB(ctx).ExecContext(ctx, `
+		INSERT INTO engineering_github_enrichment
+		  (id, repo_link_id, tenant_id, parent_task_id, link_type, pull_request_url,
+		   pr_state, pr_title, pr_author, commits_ahead, commits_behind, additions,
+		   deletions, changed_files, review_state, ci_state, ci_url, merged_at,
+		   closed_at, enriched_at, enrich_error, raw, consecutive_failures, created_at, updated_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
+		ON CONFLICT (repo_link_id) DO UPDATE SET
+		  tenant_id = EXCLUDED.tenant_id,
+		  parent_task_id = EXCLUDED.parent_task_id,
+		  link_type = EXCLUDED.link_type,
+		  pull_request_url = EXCLUDED.pull_request_url,
+		  pr_state = EXCLUDED.pr_state,
+		  pr_title = EXCLUDED.pr_title,
+		  pr_author = EXCLUDED.pr_author,
+		  commits_ahead = EXCLUDED.commits_ahead,
+		  commits_behind = EXCLUDED.commits_behind,
+		  additions = EXCLUDED.additions,
+		  deletions = EXCLUDED.deletions,
+		  changed_files = EXCLUDED.changed_files,
+		  review_state = EXCLUDED.review_state,
+		  ci_state = EXCLUDED.ci_state,
+		  ci_url = EXCLUDED.ci_url,
+		  merged_at = EXCLUDED.merged_at,
+		  closed_at = EXCLUDED.closed_at,
+		  enriched_at = EXCLUDED.enriched_at,
+		  enrich_error = EXCLUDED.enrich_error,
+		  raw = EXCLUDED.raw,
+		  consecutive_failures = EXCLUDED.consecutive_failures,
+		  updated_at = EXCLUDED.updated_at`,
+		e.ID, e.RepoLinkID, e.TenantID, e.ParentTaskID, e.LinkType, e.PullRequestURL,
+		e.PRState, e.PRTitle, e.PRAuthor, e.CommitsAhead, e.CommitsBehind, e.Additions,
+		e.Deletions, e.ChangedFiles, e.ReviewState, e.CIState, e.CIURL, e.MergedAt,
+		e.ClosedAt, e.EnrichedAt, e.EnrichError, e.Raw, e.ConsecutiveFailures, e.CreatedAt, e.UpdatedAt,
+	)
+	return err
+}
+
+func (s *PGStore) ListStaleEnrichments(ctx context.Context, limit int) ([]st.GithubEnrichmentRow, error) {
+	if limit <= 0 || limit > 100 { limit = 100 }
+	rows, err := s.txOrDB(ctx).QueryContext(ctx, `
+		SELECT id, repo_link_id, tenant_id, parent_task_id, link_type, pull_request_url,
+		       pr_state, pr_title, pr_author, commits_ahead, commits_behind, additions,
+		       deletions, changed_files, review_state, ci_state, ci_url, merged_at,
+		       closed_at, enriched_at, enrich_error, raw, consecutive_failures, created_at, updated_at
+		FROM engineering_github_enrichment
+		WHERE enriched_at IS NULL OR enriched_at < NOW() - INTERVAL '12 hours'
+		ORDER BY COALESCE(enriched_at, created_at) ASC
+		LIMIT $1`, limit)
+	if err != nil { return nil, err }
+	defer rows.Close()
+	var out []st.GithubEnrichmentRow
+	for rows.Next() {
+		row, err := scanGithubEnrichmentRow(rows)
+		if err != nil { return nil, err }
+		out = append(out, *row)
+	}
+	return out, rows.Err()
 }
 
 // ============================================================
@@ -636,6 +760,24 @@ func scanRepoLinkRow(rows *sql.Rows) (*EngineeringRepoLink, error) {
 		return nil, err
 	}
 	return &r, nil
+}
+
+type githubEnrichmentScanner interface { Scan(dest ...any) error }
+
+func scanGithubEnrichmentRow(row githubEnrichmentScanner) (*st.GithubEnrichmentRow, error) {
+	var e st.GithubEnrichmentRow
+	var raw []byte
+	err := row.Scan(
+		&e.ID, &e.RepoLinkID, &e.TenantID, &e.ParentTaskID, &e.LinkType, &e.PullRequestURL,
+		&e.PRState, &e.PRTitle, &e.PRAuthor, &e.CommitsAhead, &e.CommitsBehind, &e.Additions,
+		&e.Deletions, &e.ChangedFiles, &e.ReviewState, &e.CIState, &e.CIURL, &e.MergedAt,
+		&e.ClosedAt, &e.EnrichedAt, &e.EnrichError, &raw, &e.ConsecutiveFailures, &e.CreatedAt, &e.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > 0 { e.Raw = append([]byte(nil), raw...) }
+	return &e, nil
 }
 
 func scanComments(rows *sql.Rows) ([]EngineeringComment, error) {

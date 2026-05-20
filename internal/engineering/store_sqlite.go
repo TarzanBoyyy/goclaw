@@ -9,8 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
+	st "github.com/nextlevelbuilder/goclaw/internal/store"
 )
 
 // SQLiteStore is the SQLite implementation of Store.
@@ -229,6 +231,55 @@ func (s *SQLiteStore) ListDocuments(ctx context.Context, parentTaskID uuid.UUID)
 	return result, rows.Err()
 }
 
+func (s *SQLiteStore) GetDriveDoc(ctx context.Context, documentID uuid.UUID) (*DriveDocRow, error) {
+	row := s.txOrDB(ctx).QueryRowContext(ctx, `
+		SELECT id, document_id, drive_file_id, drive_mime, drive_url, embed_url,
+		       thumbnail_url, owner_email, drive_modified, last_synced_at, sync_error,
+		       raw, created_at, updated_at
+		FROM engineering_drive_doc WHERE document_id = ?`, documentID.String())
+	var d DriveDocRow
+	if err := row.Scan(
+		&d.ID, &d.DocumentID, &d.DriveFileID, &d.DriveMime, &d.DriveURL, &d.EmbedURL,
+		&d.ThumbnailURL, &d.OwnerEmail, &d.DriveModified, &d.LastSyncedAt, &d.SyncError,
+		&d.Raw, &d.CreatedAt, &d.UpdatedAt,
+	); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &d, nil
+}
+
+func (s *SQLiteStore) UpsertDriveDoc(ctx context.Context, d *DriveDocRow) error {
+	if d.ID == uuid.Nil {
+		d.ID = uuid.Must(uuid.NewV7())
+	}
+	_, err := s.txOrDB(ctx).ExecContext(ctx, `
+		INSERT INTO engineering_drive_doc
+		  (id, document_id, drive_file_id, drive_mime, drive_url, embed_url, thumbnail_url,
+		   owner_email, drive_modified, last_synced_at, sync_error, raw, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+		ON CONFLICT(document_id) DO UPDATE SET
+		  drive_file_id = excluded.drive_file_id,
+		  drive_mime = excluded.drive_mime,
+		  drive_url = excluded.drive_url,
+		  embed_url = excluded.embed_url,
+		  thumbnail_url = excluded.thumbnail_url,
+		  owner_email = excluded.owner_email,
+		  drive_modified = excluded.drive_modified,
+		  last_synced_at = excluded.last_synced_at,
+		  sync_error = excluded.sync_error,
+		  raw = excluded.raw,
+		  updated_at = excluded.updated_at`,
+		d.ID.String(), d.DocumentID.String(), d.DriveFileID, d.DriveMime, d.DriveURL, d.EmbedURL,
+		d.ThumbnailURL, d.OwnerEmail, nullTime(d.DriveModified), nullTime(d.LastSyncedAt),
+		d.SyncError, string(d.Raw), d.CreatedAt.Format("2006-01-02T15:04:05.000Z"),
+		d.UpdatedAt.Format("2006-01-02T15:04:05.000Z"),
+	)
+	return err
+}
+
 // ============================================================
 // Comments
 // ============================================================
@@ -352,6 +403,69 @@ func (s *SQLiteStore) UpdateRepoLink(ctx context.Context, id uuid.UUID, updates 
 func (s *SQLiteStore) DeleteRepoLink(ctx context.Context, id uuid.UUID) error {
 	_, err := s.txOrDB(ctx).ExecContext(ctx, "DELETE FROM engineering_repo_link WHERE id = ?", id.String())
 	return err
+}
+
+func (s *SQLiteStore) GetGithubEnrichment(ctx context.Context, repoLinkID uuid.UUID) (*st.GithubEnrichmentRow, error) {
+	row := s.txOrDB(ctx).QueryRowContext(ctx, `
+		SELECT id, repo_link_id, tenant_id, parent_task_id, link_type, pull_request_url,
+		       pr_state, pr_title, pr_author, commits_ahead, commits_behind, additions,
+		       deletions, changed_files, review_state, ci_state, ci_url, merged_at,
+		       closed_at, enriched_at, enrich_error, raw, consecutive_failures, created_at, updated_at
+		FROM engineering_github_enrichment WHERE repo_link_id = ?`, repoLinkID.String())
+	return scanGithubEnrichmentRow(row)
+}
+
+func (s *SQLiteStore) UpsertGithubEnrichment(ctx context.Context, e *st.GithubEnrichmentRow) error {
+	if e.ID == uuid.Nil { e.ID = uuid.Must(uuid.NewV7()) }
+	now := time.Now().UTC()
+	if e.CreatedAt == nil { e.CreatedAt = &now }
+	e.UpdatedAt = &now
+	_, err := s.txOrDB(ctx).ExecContext(ctx, `
+		INSERT INTO engineering_github_enrichment
+		  (id, repo_link_id, tenant_id, parent_task_id, link_type, pull_request_url,
+		   pr_state, pr_title, pr_author, commits_ahead, commits_behind, additions,
+		   deletions, changed_files, review_state, ci_state, ci_url, merged_at,
+		   closed_at, enriched_at, enrich_error, raw, consecutive_failures, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+		ON CONFLICT(repo_link_id) DO UPDATE SET
+		  tenant_id=excluded.tenant_id, parent_task_id=excluded.parent_task_id,
+		  link_type=excluded.link_type, pull_request_url=excluded.pull_request_url,
+		  pr_state=excluded.pr_state, pr_title=excluded.pr_title, pr_author=excluded.pr_author,
+		  commits_ahead=excluded.commits_ahead, commits_behind=excluded.commits_behind,
+		  additions=excluded.additions, deletions=excluded.deletions, changed_files=excluded.changed_files,
+		  review_state=excluded.review_state, ci_state=excluded.ci_state, ci_url=excluded.ci_url,
+		  merged_at=excluded.merged_at, closed_at=excluded.closed_at, enriched_at=excluded.enriched_at,
+		  enrich_error=excluded.enrich_error, raw=excluded.raw,
+		  consecutive_failures=excluded.consecutive_failures, updated_at=excluded.updated_at`,
+		e.ID.String(), e.RepoLinkID.String(), e.TenantID.String(), e.ParentTaskID.String(), e.LinkType,
+		e.PullRequestURL, e.PRState, e.PRTitle, e.PRAuthor, e.CommitsAhead, e.CommitsBehind,
+		e.Additions, e.Deletions, e.ChangedFiles, e.ReviewState, e.CIState, e.CIURL, nullTime(e.MergedAt),
+		nullTime(e.ClosedAt), nullTime(e.EnrichedAt), e.EnrichError, string(e.Raw), e.ConsecutiveFailures,
+		e.CreatedAt.Format("2006-01-02T15:04:05.000Z"), e.UpdatedAt.Format("2006-01-02T15:04:05.000Z"),
+	)
+	return err
+}
+
+func (s *SQLiteStore) ListStaleEnrichments(ctx context.Context, limit int) ([]st.GithubEnrichmentRow, error) {
+	if limit <= 0 || limit > 100 { limit = 100 }
+	rows, err := s.txOrDB(ctx).QueryContext(ctx, `
+		SELECT id, repo_link_id, tenant_id, parent_task_id, link_type, pull_request_url,
+		       pr_state, pr_title, pr_author, commits_ahead, commits_behind, additions,
+		       deletions, changed_files, review_state, ci_state, ci_url, merged_at,
+		       closed_at, enriched_at, enrich_error, raw, consecutive_failures, created_at, updated_at
+		FROM engineering_github_enrichment
+		WHERE enriched_at IS NULL OR enriched_at < datetime('now', '-12 hours')
+		ORDER BY COALESCE(enriched_at, created_at) ASC
+		LIMIT ?`, limit)
+	if err != nil { return nil, err }
+	defer rows.Close()
+	var out []st.GithubEnrichmentRow
+	for rows.Next() {
+		row, err := scanGithubEnrichmentRow(rows)
+		if err != nil { return nil, err }
+		out = append(out, *row)
+	}
+	return out, rows.Err()
 }
 
 // ============================================================
@@ -546,6 +660,26 @@ func nullUUID(id *uuid.UUID) any {
 		return nil
 	}
 	return id.String()
+}
+
+type githubEnrichmentScanner interface { Scan(dest ...any) error }
+
+func scanGithubEnrichmentRow(row githubEnrichmentScanner) (*st.GithubEnrichmentRow, error) {
+	var e st.GithubEnrichmentRow
+	var raw string
+	err := row.Scan(
+		&e.ID, &e.RepoLinkID, &e.TenantID, &e.ParentTaskID, &e.LinkType, &e.PullRequestURL,
+		&e.PRState, &e.PRTitle, &e.PRAuthor, &e.CommitsAhead, &e.CommitsBehind, &e.Additions,
+		&e.Deletions, &e.ChangedFiles, &e.ReviewState, &e.CIState, &e.CIURL, &e.MergedAt,
+		&e.ClosedAt, &e.EnrichedAt, &e.EnrichError, &raw, &e.ConsecutiveFailures, &e.CreatedAt, &e.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	if raw != "" {
+		e.Raw = []byte(raw)
+	}
+	return &e, nil
 }
 
 // ============================================================
