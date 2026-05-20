@@ -170,6 +170,7 @@ func (c *Client) GetPR(ctx context.Context, owner, repo string, number int) (*Pu
 		HTMLURL:        out.HTMLURL,
 		URL:            out.URL,
 		MergeCommitSHA: out.MergeCommitSHA,
+		Head:           out.Head,
 		Draft:          out.Draft,
 		ReviewState:    ReviewStatePending,
 		CIState:        CIStateUnknown,
