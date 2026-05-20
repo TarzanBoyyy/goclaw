@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -12,6 +13,8 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/engineering"
 	"github.com/nextlevelbuilder/goclaw/internal/i18n"
+	intdrive "github.com/nextlevelbuilder/goclaw/internal/integrations/drive"
+	gh "github.com/nextlevelbuilder/goclaw/internal/integrations/github"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 	"github.com/nextlevelbuilder/goclaw/pkg/protocol"
 )
@@ -23,11 +26,11 @@ type EngineeringHandler struct {
 	teamAuth store.TeamAccessStore
 	msgBus   *bus.MessageBus
 
-	subtasks  *engineering.SubtaskService
-	documents *engineering.DocumentService
-	comments  *engineering.CommentService
-	repoLinks *engineering.RepoLinkService
-	activity  *engineering.AgentActivityService
+	subtasks    *engineering.SubtaskService
+	documents   *engineering.DocumentService
+	comments    *engineering.CommentService
+	repoLinks   *engineering.RepoLinkService
+	activity    *engineering.AgentActivityService
 	kanban      *engineering.KanbanQueryService
 	secretStore store.ConfigSecretsStore
 	tenantStore store.TenantStore
@@ -41,22 +44,39 @@ func NewEngineeringHandler(engStore engineering.Store, tasks store.TaskStore, te
 		teamAuth = ta
 	}
 	return &EngineeringHandler{
-		engStore:  engStore,
-		tasks:     tasks,
-		teamAuth:  teamAuth,
-		msgBus:    msgBus,
+		engStore:    engStore,
+		tasks:       tasks,
+		teamAuth:    teamAuth,
+		msgBus:      msgBus,
 		tenantStore: tenantStore,
-		subtasks:  engineering.NewSubtaskService(engStore, tasks, agg),
-		documents: engineering.NewDocumentService(engStore),
-		comments:  engineering.NewCommentService(engStore),
-		repoLinks: engineering.NewRepoLinkService(engStore),
-		activity:  engineering.NewAgentActivityService(engStore),
-		kanban:    engineering.NewKanbanQueryService(engStore),
+		subtasks:    engineering.NewSubtaskService(engStore, tasks, agg),
+		documents:   engineering.NewDocumentService(engStore),
+		comments:    engineering.NewCommentService(engStore),
+		repoLinks:   engineering.NewRepoLinkService(engStore),
+		activity:    engineering.NewAgentActivityService(engStore),
+		kanban:      engineering.NewKanbanQueryService(engStore),
 	}
 }
 
 // SetDriveSecrets wires config-secret access for Drive OAuth and picker-token routes.
-func (h *EngineeringHandler) SetDriveSecrets(secretStore store.ConfigSecretsStore) { h.secretStore = secretStore }
+func (h *EngineeringHandler) SetDriveSecrets(secretStore store.ConfigSecretsStore) {
+	h.secretStore = secretStore
+	intdrive.SetSecretStore(secretStore)
+	gh.SetPATStore(newConfigSecretsPATStore(secretStore))
+	if h.engStore != nil && secretStore != nil {
+		refresher := gh.NewRefresher(h.engStore, func(tenantID uuid.UUID) (*gh.Client, error) {
+			pat, err := gh.GetPAT(context.Background(), tenantID)
+			if err != nil {
+				return nil, err
+			}
+			if pat == "" {
+				return nil, gh.ErrAuth
+			}
+			return gh.NewClient(pat), nil
+		})
+		go refresher.Start(context.Background())
+	}
+}
 
 // RegisterRoutes registers global and task-scoped engineering routes.
 func (h *EngineeringHandler) RegisterRoutes(mux *http.ServeMux) {
@@ -77,6 +97,13 @@ func (h *EngineeringHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/tasks/{taskId}/engineering", h.auth(h.handleGetAggregate))
 	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/documents", h.auth(h.handleUpsertDocument))
 	mux.HandleFunc("GET /v1/tasks/{taskId}/engineering/documents/{docType}", h.auth(h.handleGetDocument))
+	// Gate routes (human approval)
+	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/gates/approve-pm-scope", h.auth(h.handleGateApprovePMScope))
+	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/gates/approve-architecture", h.auth(h.handleGateApproveArchitecture))
+	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/gates/move-to-review", h.auth(h.handleGateMoveToReview))
+	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/gates/approve-review", h.auth(h.handleGateApproveReview))
+	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/gates/pass-qa", h.auth(h.handleGatePassQA))
+	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/gates/mark-deploy-complete", h.auth(h.handleGateMarkDeployComplete))
 	mux.HandleFunc("GET /v1/integrations/oauth/google/start", h.auth(h.handleGoogleOAuthStart))
 	mux.HandleFunc("GET /v1/integrations/oauth/google/callback", h.auth(h.handleGoogleOAuthCallback))
 	mux.HandleFunc("GET /v1/integrations/oauth/google/status", h.auth(h.handleGoogleOAuthStatus))
@@ -91,6 +118,10 @@ func (h *EngineeringHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/repo-links", h.auth(h.handleAddRepoLink))
 	mux.HandleFunc("PATCH /v1/tasks/{taskId}/engineering/repo-links/{repoLinkId}", h.auth(h.handleUpdateRepoLink))
 	mux.HandleFunc("DELETE /v1/tasks/{taskId}/engineering/repo-links/{repoLinkId}", h.auth(h.handleDeleteRepoLink))
+	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/repo-links/{repoLinkId}/refresh", h.auth(h.handleGithubRepoLinkRefresh))
+	mux.HandleFunc("GET /v1/integrations/oauth/github/status", h.auth(h.handleGithubStatus))
+	mux.HandleFunc("POST /v1/integrations/oauth/github/token", h.auth(h.handleGithubTokenUpsert))
+	mux.HandleFunc("DELETE /v1/integrations/oauth/github/token", h.auth(h.handleGithubTokenDelete))
 }
 
 func (h *EngineeringHandler) auth(next http.HandlerFunc) http.HandlerFunc {
@@ -403,6 +434,10 @@ func (h *EngineeringHandler) handleGetAggregate(w http.ResponseWriter, r *http.R
 	if !ok {
 		return
 	}
+	h.writeAggregate(w, r, taskID)
+}
+
+func (h *EngineeringHandler) writeAggregate(w http.ResponseWriter, r *http.Request, taskID uuid.UUID) {
 	docs, err := h.documents.List(r.Context(), taskID)
 	if err != nil {
 		h.writeErr(w, r, err, "get aggregate")
@@ -418,17 +453,21 @@ func (h *EngineeringHandler) handleGetAggregate(w http.ResponseWriter, r *http.R
 	}
 	resp := map[string]any{"documents": docs, "aggregate": items, "count": len(docs)}
 	if links, err := h.repoLinks.List(r.Context(), taskID); err == nil {
-		resp["repoLinks"] = links
-		var prEnrichments []store.GithubEnrichmentRow
-		for _, link := range links {
-			if link.LinkType != engineering.LinkTypePR {
-				continue
-			}
-			if e, err := h.engStore.GetGithubEnrichment(r.Context(), link.ID); err == nil && e != nil {
-				prEnrichments = append(prEnrichments, *e)
-			}
+		type repoLinkEntry struct {
+			engineering.EngineeringRepoLink
+			Enrichment *store.GithubEnrichmentRow `json:"enrichment,omitempty"`
 		}
-		resp["prEnrichments"] = prEnrichments
+		items := make([]repoLinkEntry, 0, len(links))
+		for _, link := range links {
+			entry := repoLinkEntry{EngineeringRepoLink: link}
+			if link.LinkType == engineering.LinkTypePR {
+				if e, err := h.engStore.GetGithubEnrichment(r.Context(), link.ID); err == nil && e != nil {
+					entry.Enrichment = e
+				}
+			}
+			items = append(items, entry)
+		}
+		resp["repoLinks"] = items
 	}
 	if comments, err := h.comments.List(r.Context(), taskID); err == nil {
 		resp["comments"] = comments
@@ -437,6 +476,87 @@ func (h *EngineeringHandler) handleGetAggregate(w http.ResponseWriter, r *http.R
 		resp["subtasks"] = subtasks
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+func (h *EngineeringHandler) handleGateApprovePMScope(w http.ResponseWriter, r *http.Request) {
+	h.handleGate(w, r, engineering.SubtaskTypePMAnalysis)
+}
+
+func (h *EngineeringHandler) handleGateApproveArchitecture(w http.ResponseWriter, r *http.Request) {
+	h.handleGate(w, r, engineering.SubtaskTypeArchitecture)
+}
+
+func (h *EngineeringHandler) handleGateMoveToReview(w http.ResponseWriter, r *http.Request) {
+	h.handleGate(w, r, engineering.SubtaskTypeReview)
+}
+
+func (h *EngineeringHandler) handleGateApproveReview(w http.ResponseWriter, r *http.Request) {
+	h.handleGate(w, r, engineering.SubtaskTypeReview)
+}
+
+func (h *EngineeringHandler) handleGatePassQA(w http.ResponseWriter, r *http.Request) {
+	h.handleGate(w, r, engineering.SubtaskTypeQA)
+}
+
+func (h *EngineeringHandler) handleGateMarkDeployComplete(w http.ResponseWriter, r *http.Request) {
+	h.handleGate(w, r, engineering.SubtaskTypeDeploy)
+}
+
+func (h *EngineeringHandler) handleGate(w http.ResponseWriter, r *http.Request, subtaskType string) {
+	task, taskID, ok := h.taskFromPath(w, r)
+	if !ok {
+		return
+	}
+	locale := extractLocale(r)
+	if h.engStore == nil {
+		writeError(w, http.StatusInternalServerError, protocol.ErrInternal, i18n.T(locale, i18n.MsgInternalError, "engineering gate"))
+		return
+	}
+	if ok, err := h.engStore.IsEngineeringEnabled(r.Context(), taskID); err != nil {
+		h.writeErr(w, r, err, "check engineering enabled")
+		return
+	} else if !ok {
+		writeError(w, http.StatusBadRequest, protocol.ErrInvalidRequest, i18n.T(locale, i18n.MsgEngNotEngineeringEnabled))
+		return
+	}
+
+	subtasks, err := h.engStore.ListSubtasksByParentTask(r.Context(), taskID)
+	if err != nil {
+		h.writeErr(w, r, err, "list subtasks for gate")
+		return
+	}
+	var subtask *engineering.EngineeringSubtask
+	for i := range subtasks {
+		candidate := &subtasks[i]
+		if candidate.SubtaskType != subtaskType {
+			continue
+		}
+		if candidate.Status == engineering.SubtaskStatusCompleted || candidate.Status == engineering.SubtaskStatusCancelled {
+			continue
+		}
+		subtask = candidate
+		break
+	}
+	if subtask == nil {
+		writeError(w, http.StatusNotFound, protocol.ErrNotFound, i18n.T(locale, i18n.MsgEngSubtaskNotFound))
+		return
+	}
+
+	if _, err := h.subtasks.ChangeStatus(r.Context(), engineering.ChangeStatusInput{
+		SubtaskID:     subtask.ID,
+		ToStatus:      engineering.SubtaskStatusCompleted,
+		ChangedByType: engineering.ChangedByUser,
+		ChangedBy:     userIDUUIDPtr(extractUserID(r)),
+	}); err != nil {
+		h.writeErr(w, r, err, "complete gate subtask")
+		return
+	}
+	if updatedTask, err := h.tasks.GetTask(r.Context(), taskID); err == nil && updatedTask != nil {
+		h.emitTaskUpdated(updatedTask)
+	} else {
+		h.emitTaskUpdated(task)
+	}
+	h.writeAggregate(w, r, taskID)
 }
 
 func (h *EngineeringHandler) handleUpsertDocument(w http.ResponseWriter, r *http.Request) {
@@ -653,6 +773,139 @@ func (h *EngineeringHandler) handleDeleteRepoLink(w http.ResponseWriter, r *http
 	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 }
 
+func (h *EngineeringHandler) handleGithubRepoLinkRefresh(w http.ResponseWriter, r *http.Request) {
+	task, taskID, ok := h.taskFromPath(w, r)
+	if !ok {
+		return
+	}
+	repoLinkID, ok := uuidPath(w, r, "repoLinkId")
+	if !ok {
+		return
+	}
+	link, err := h.engStore.GetRepoLink(r.Context(), repoLinkID)
+	if err != nil {
+		h.writeErr(w, r, err, "get repo link")
+		return
+	}
+	if link.ParentTaskID != taskID {
+		writeError(w, http.StatusNotFound, protocol.ErrNotFound, i18n.T(extractLocale(r), i18n.MsgNotFound, "repo link", ""))
+		return
+	}
+	if link.PullRequestURL == nil || *link.PullRequestURL == "" {
+		writeError(w, http.StatusBadRequest, protocol.ErrInvalidRequest, "pull request url required")
+		return
+	}
+	tenantID := task.TenantID
+	pat, err := gh.GetPAT(r.Context(), tenantID)
+	if err != nil {
+		if errors.Is(err, gh.ErrAuth) {
+			writeError(w, http.StatusUnauthorized, protocol.ErrUnauthorized, "github token not configured")
+			return
+		}
+		h.writeErr(w, r, err, "get github token")
+		return
+	}
+	client := gh.NewClient(pat)
+	enriched, err := gh.EnrichRepoLink(r.Context(), client, repoLinkID, *link.PullRequestURL)
+	if err != nil {
+		h.writeErr(w, r, err, "enrich github repo link")
+		return
+	}
+	row := githubEnrichmentRowFromResult(task.TenantID, task.ID, link, enriched)
+	if err := h.engStore.UpsertGithubEnrichment(r.Context(), row); err != nil {
+		h.writeErr(w, r, err, "save github enrichment")
+		return
+	}
+	h.emitTaskUpdated(task)
+	writeJSON(w, http.StatusOK, map[string]any{"repoLink": link, "enrichment": row})
+}
+
+func (h *EngineeringHandler) handleGithubStatus(w http.ResponseWriter, r *http.Request) {
+	if !requireTenantAdmin(w, r, h.tenantStore) {
+		return
+	}
+	tenantID := store.TenantIDFromContext(r.Context())
+	if tenantID == uuid.Nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "tenant context required"})
+		return
+	}
+	pat, err := gh.GetPAT(r.Context(), tenantID)
+	configured := err == nil && pat != ""
+	if err != nil && !errors.Is(err, gh.ErrAuth) {
+		h.writeErr(w, r, err, "get github status")
+		return
+	}
+	resp := map[string]any{"configured": configured, "scope": "repo", "tokenLastUsed": (*time.Time)(nil)}
+	if configured && h.secretStore != nil {
+		if value, err := h.secretStore.Get(r.Context(), githubTokenLastUsedKey); err == nil && value != "" {
+			if parsed, parseErr := time.Parse(time.RFC3339Nano, value); parseErr == nil {
+				resp["tokenLastUsed"] = &parsed
+			} else if parsed, parseErr := time.Parse(time.RFC3339, value); parseErr == nil {
+				resp["tokenLastUsed"] = &parsed
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (h *EngineeringHandler) handleGithubTokenUpsert(w http.ResponseWriter, r *http.Request) {
+	if !requireTenantAdmin(w, r, h.tenantStore) {
+		return
+	}
+	if h.secretStore == nil {
+		writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "config secrets store not available"})
+		return
+	}
+	tenantID := store.TenantIDFromContext(r.Context())
+	if tenantID == uuid.Nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "tenant context required"})
+		return
+	}
+	var in struct {
+		Token string `json:"token"`
+		Scope string `json:"scope"`
+	}
+	if !bindJSON(w, r, extractLocale(r), &in) {
+		return
+	}
+	if in.Token == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "token is required"})
+		return
+	}
+	if in.Scope == "" {
+		in.Scope = "repo"
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	for _, kv := range []struct{ key, value string }{
+		{githubPATKey, in.Token},
+		{githubPATScopeKey, in.Scope},
+		{githubTokenLastUsedKey, now},
+	} {
+		if err := h.secretStore.Set(r.Context(), kv.key, kv.value); err != nil {
+			h.writeErr(w, r, err, "store github token")
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"configured": true, "scope": in.Scope})
+}
+
+func (h *EngineeringHandler) handleGithubTokenDelete(w http.ResponseWriter, r *http.Request) {
+	if !requireTenantAdmin(w, r, h.tenantStore) {
+		return
+	}
+	if h.secretStore == nil {
+		writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "config secrets store not available"})
+		return
+	}
+	for _, key := range []string{githubPATKey, githubPATScopeKey, githubTokenLastUsedKey} {
+		if err := h.secretStore.Delete(r.Context(), key); err != nil {
+			h.writeErr(w, r, err, "delete github token")
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"configured": false})
+}
+
 func (h *EngineeringHandler) writeSubtaskList(w http.ResponseWriter, r *http.Request, parentTaskID uuid.UUID) {
 	subtasks, err := h.subtasks.List(r.Context(), parentTaskID)
 	if err != nil {
@@ -781,6 +1034,49 @@ func (h *EngineeringHandler) emitTaskUpdated(task *store.TeamTaskData) {
 	})
 }
 
+const (
+	githubPATKey           = "github_pat"
+	githubPATScopeKey      = "github_pat_scope"
+	githubTokenLastUsedKey = "github_pat_last_used"
+)
+
+func githubEnrichmentRowFromResult(tenantID, parentTaskID uuid.UUID, link *engineering.EngineeringRepoLink, enriched *gh.GithubEnrichment) *store.GithubEnrichmentRow {
+	var reviewState *string
+	if enriched.ReviewState != nil {
+		v := string(*enriched.ReviewState)
+		reviewState = &v
+	}
+	var ciState *string
+	if enriched.CIState != nil {
+		v := string(*enriched.CIState)
+		ciState = &v
+	}
+	row := &store.GithubEnrichmentRow{
+		ID:             uuid.Must(uuid.NewV7()),
+		RepoLinkID:     link.ID,
+		TenantID:       tenantID,
+		ParentTaskID:   parentTaskID,
+		LinkType:       link.LinkType,
+		PullRequestURL: link.PullRequestURL,
+		PRState:        enriched.PRState,
+		PRTitle:        enriched.PRTitle,
+		PRAuthor:       enriched.PRAuthor,
+		CommitsAhead:   0,
+		CommitsBehind:  0,
+		Additions:      enriched.Additions,
+		Deletions:      enriched.Deletions,
+		ChangedFiles:   enriched.ChangedFiles,
+		ReviewState:    reviewState,
+		CIState:        ciState,
+		CIURL:          enriched.CIURL,
+		MergedAt:       enriched.MergedAt,
+		ClosedAt:       enriched.ClosedAt,
+		EnrichedAt:     enriched.EnrichedAt,
+		Raw:            enriched.Raw,
+	}
+	return row
+}
+
 func uuidPath(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bool) {
 	id, err := uuid.Parse(r.PathValue(name))
 	if err != nil {
@@ -821,6 +1117,17 @@ func nonNilSubtasks(in []engineering.EngineeringSubtask) []engineering.Engineeri
 		return []engineering.EngineeringSubtask{}
 	}
 	return in
+}
+
+func userIDUUIDPtr(userID string) *uuid.UUID {
+	if userID == "" {
+		return nil
+	}
+	parsed, err := uuid.Parse(userID)
+	if err != nil {
+		return nil
+	}
+	return &parsed
 }
 
 //go:fix inline

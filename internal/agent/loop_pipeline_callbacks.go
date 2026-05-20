@@ -126,8 +126,31 @@ func (l *Loop) makeLoadContextFiles() func(ctx context.Context, userID string) (
 
 func (l *Loop) makeBuildMessages() func(ctx context.Context, input *pipeline.RunInput, history []providers.Message, summary string) ([]providers.Message, error) {
 	return func(ctx context.Context, input *pipeline.RunInput, history []providers.Message, summary string) ([]providers.Message, error) {
+		extraPrompt := input.ExtraSystemPrompt
+		if l.engineeringStore != nil {
+			if engType := EngineeringAgentTypeFromConfig(l.agentOtherConfig); engType != "" {
+				var parentTaskID string
+				if input.TeamTaskID != "" {
+					parentTaskID = input.TeamTaskID
+				}
+				if parentTaskID != "" {
+					if taskUUID, err := uuid.Parse(parentTaskID); err == nil {
+						if enabled, err := l.engineeringStore.IsEngineeringEnabled(ctx, taskUUID); err == nil && enabled {
+							if subtasks, err := l.engineeringStore.ListSubtasksByParentTask(ctx, taskUUID); err == nil {
+								if section := EngineeringRoleSection(ctx, engType, parentTaskID, subtasks); section != "" {
+									if extraPrompt != "" {
+										extraPrompt += "\n\n"
+									}
+									extraPrompt += section
+								}
+							}
+						}
+					}
+				}
+			}
+		}
 		msgs, _ := l.buildMessages(ctx, history, summary,
-			input.Message, input.ExtraSystemPrompt,
+			input.Message, extraPrompt,
 			input.SessionKey, input.Channel, input.ChannelType,
 			input.ChatTitle, input.ChatID, input.PeerKind, input.UserID,
 			input.HistoryLimit, input.SkillFilter, input.LightContext)

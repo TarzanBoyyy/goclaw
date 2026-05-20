@@ -11,6 +11,7 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/bootstrap"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/config"
+	"github.com/nextlevelbuilder/goclaw/internal/engineering"
 	"github.com/nextlevelbuilder/goclaw/internal/eventbus"
 	"github.com/nextlevelbuilder/goclaw/internal/hooks"
 	mcpbridge "github.com/nextlevelbuilder/goclaw/internal/mcp"
@@ -223,6 +224,9 @@ type Loop struct {
 	// Team store for cross-session pending task detection
 	teamStore store.TeamStore
 
+	// Engineering workflow store for role-section injection.
+	engineeringStore engineering.Store
+
 	// Secure CLI store for credentialed exec context injection
 	secureCLIStore store.SecureCLIStore
 
@@ -355,6 +359,7 @@ type LoopConfig struct {
 	AgentType        string           // "open" or "predefined"
 	DisplayName string    // human-readable agent display name (for runtime section)
 	IsTeamLead bool      // agent leads a team (from resolver detection)
+	engineeringStore engineering.Store
 
 	// Per-user profile + file seeding + dynamic context loading
 	EnsureUserProfile EnsureUserProfileFunc // preferred: separate profile + workspace
@@ -414,6 +419,9 @@ type LoopConfig struct {
 
 	// Team store for cross-session pending task detection
 	TeamStore store.TeamStore
+
+	// Engineering workflow store for role-section injection.
+	EngineeringStore engineering.Store
 
 	// Secure CLI store for credentialed exec context injection
 	SecureCLIStore store.SecureCLIStore
@@ -562,6 +570,7 @@ func NewLoop(cfg LoopConfig) *Loop {
 		isTeamLead:             cfg.IsTeamLead,
 		configPermStore:        cfg.ConfigPermStore,
 		teamStore:              cfg.TeamStore,
+		engineeringStore:       cfg.EngineeringStore,
 		secureCLIStore:         cfg.SecureCLIStore,
 		onTextUploaded:         cfg.OnTextUploaded,
 		mediaStore:             cfg.MediaStore,

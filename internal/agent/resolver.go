@@ -13,6 +13,7 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/bootstrap"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/config"
+	"github.com/nextlevelbuilder/goclaw/internal/engineering"
 	"github.com/nextlevelbuilder/goclaw/internal/eventbus"
 	"github.com/nextlevelbuilder/goclaw/internal/hooks"
 	"github.com/nextlevelbuilder/goclaw/internal/memory"
@@ -66,6 +67,7 @@ type ResolverDeps struct {
 
 	// Agent teams
 	TeamStore store.TeamStore
+	EngineeringStore engineering.Store
 	DataDir   string // global workspace root for team workspace resolution
 
 	// Secure CLI credential store for credentialed exec
@@ -291,6 +293,21 @@ func NewManagedResolver(deps ResolverDeps) ResolverFunc {
 		}
 
 		toolsReg := deps.Tools
+		if deps.EngineeringStore != nil {
+			if engRole := EngineeringAgentTypeFromConfig(ag.OtherConfig); engRole != "" {
+				if toolsReg == deps.Tools {
+					toolsReg = deps.Tools.Clone()
+				}
+				engBackend := tools.NewEngineeringWorkflowBackendAdapter(
+					deps.EngineeringStore,
+					engineering.NewSubtaskService(deps.EngineeringStore, deps.TeamStore, engineering.NewAggregator(deps.EngineeringStore, deps.TeamStore)),
+					engineering.NewDocumentService(deps.EngineeringStore),
+					engineering.NewCommentService(deps.EngineeringStore),
+					engineering.NewRepoLinkService(deps.EngineeringStore),
+				)
+				toolsReg.Register(tools.NewEngineeringWorkflowTool(engBackend, engRole))
+			}
+		}
 
 		// Per-agent MCP servers: connect to granted MCP servers and register their tools.
 		// Uses a per-agent MCP Manager that queries the MCPServerStore for accessible servers.

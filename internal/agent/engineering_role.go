@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -10,6 +11,10 @@ import (
 
 	"github.com/nextlevelbuilder/goclaw/internal/engineering"
 )
+
+type engineeringRoleConfig struct {
+	AgentType string `json:"agent_type"`
+}
 
 // EngineeringRoleSection returns the engineering role section to inject
 // into the system prompt, or an empty string if conditions are not met.
@@ -67,6 +72,19 @@ func EngineeringRoleSection(ctx context.Context, agentType string, parentTaskID 
 	sb.WriteString("- Directly modify parent task status\n")
 
 	return sb.String()
+}
+
+// EngineeringAgentTypeFromConfig extracts the engineering role agent_type from
+// an agent's other_config JSON bag.
+func EngineeringAgentTypeFromConfig(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var cfg engineeringRoleConfig
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		return ""
+	}
+	return strings.TrimSpace(cfg.AgentType)
 }
 
 func subtaskTypeForAgent(agentType string) string {
