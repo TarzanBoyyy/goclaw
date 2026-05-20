@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -358,5 +359,94 @@ func TestChangeStatus_GateRequiresHuman(t *testing.T) {
 	}
 	if !errors.Is(err, ErrGateRequiresHuman) {
 		t.Errorf("expected ErrGateRequiresHuman, got: %v", err)
+	}
+}
+
+func TestAdvanceNextSubtask_PMAnalysisAdvancesArchitecture(t *testing.T) {
+	st := newStubStore()
+	parentID := uuid.New()
+	pmID := uuid.Must(uuid.NewV7())
+	archID := uuid.Must(uuid.NewV7())
+	st.subtasks[pmID] = &EngineeringSubtask{ID: pmID, ParentTaskID: parentID, Status: SubtaskStatusCompleted, SortOrder: 1, SubtaskType: SubtaskTypePMAnalysis}
+	st.subtasks[archID] = &EngineeringSubtask{ID: archID, ParentTaskID: parentID, Status: SubtaskStatusDraft, SortOrder: 2, SubtaskType: SubtaskTypeArchitecture}
+
+	svc := NewSubtaskService(st, nil, nil)
+	if err := svc.advanceNextSubtask(context.Background(), parentID, time.Now().UTC()); err != nil {
+		t.Fatalf("advanceNextSubtask failed: %v", err)
+	}
+
+	if got := st.subtasks[archID].Status; got != SubtaskStatusReady {
+		t.Fatalf("expected architecture READY, got %s", got)
+	}
+	if len(st.history) != 1 {
+		t.Fatalf("expected 1 history entry, got %d", len(st.history))
+	}
+	if st.history[0].ChangedByType != ChangedBySystemAggregator {
+		t.Fatalf("expected SYSTEM_AGGREGATOR history, got %s", st.history[0].ChangedByType)
+	}
+}
+
+func TestAdvanceNextSubtask_ArchitectureAdvancesParallelImplementations(t *testing.T) {
+	st := newStubStore()
+	parentID := uuid.New()
+	archID := uuid.Must(uuid.NewV7())
+	implA := uuid.Must(uuid.NewV7())
+	implB := uuid.Must(uuid.NewV7())
+	st.subtasks[archID] = &EngineeringSubtask{ID: archID, ParentTaskID: parentID, Status: SubtaskStatusCompleted, SortOrder: 2, SubtaskType: SubtaskTypeArchitecture}
+	st.subtasks[implA] = &EngineeringSubtask{ID: implA, ParentTaskID: parentID, Status: SubtaskStatusDraft, SortOrder: 3, SubtaskType: SubtaskTypeBackendImplementation}
+	st.subtasks[implB] = &EngineeringSubtask{ID: implB, ParentTaskID: parentID, Status: SubtaskStatusDraft, SortOrder: 3, SubtaskType: SubtaskTypeFrontendImplementation}
+
+	svc := NewSubtaskService(st, nil, nil)
+	if err := svc.advanceNextSubtask(context.Background(), parentID, time.Now().UTC()); err != nil {
+		t.Fatalf("advanceNextSubtask failed: %v", err)
+	}
+
+	if got := st.subtasks[implA].Status; got != SubtaskStatusReady {
+		t.Fatalf("expected implA READY, got %s", got)
+	}
+	if got := st.subtasks[implB].Status; got != SubtaskStatusReady {
+		t.Fatalf("expected implB READY, got %s", got)
+	}
+	if len(st.history) != 2 {
+		t.Fatalf("expected 2 history entries, got %d", len(st.history))
+	}
+}
+
+func TestAdvanceNextSubtask_NoNextDraftNoAdvance(t *testing.T) {
+	st := newStubStore()
+	parentID := uuid.New()
+	pmID := uuid.Must(uuid.NewV7())
+	readyID := uuid.Must(uuid.NewV7())
+	st.subtasks[pmID] = &EngineeringSubtask{ID: pmID, ParentTaskID: parentID, Status: SubtaskStatusCompleted, SortOrder: 1}
+	st.subtasks[readyID] = &EngineeringSubtask{ID: readyID, ParentTaskID: parentID, Status: SubtaskStatusReady, SortOrder: 2}
+
+	svc := NewSubtaskService(st, nil, nil)
+	if err := svc.advanceNextSubtask(context.Background(), parentID, time.Now().UTC()); err != nil {
+		t.Fatalf("advanceNextSubtask failed: %v", err)
+	}
+	if len(st.history) != 0 {
+		t.Fatalf("expected no history entries, got %d", len(st.history))
+	}
+}
+
+func TestAdvanceNextSubtask_SkipsBlockedNextSubtask(t *testing.T) {
+	st := newStubStore()
+	parentID := uuid.New()
+	pmID := uuid.Must(uuid.NewV7())
+	blockedID := uuid.Must(uuid.NewV7())
+	archID := uuid.Must(uuid.NewV7())
+	st.subtasks[pmID] = &EngineeringSubtask{ID: pmID, ParentTaskID: parentID, Status: SubtaskStatusCompleted, SortOrder: 1, SubtaskType: SubtaskTypePMAnalysis}
+	st.subtasks[blockedID] = &EngineeringSubtask{ID: blockedID, ParentTaskID: parentID, Status: SubtaskStatusBlocked, SortOrder: 2, SubtaskType: SubtaskTypeArchitecture}
+	st.subtasks[archID] = &EngineeringSubtask{ID: archID, ParentTaskID: parentID, Status: SubtaskStatusDraft, SortOrder: 3, SubtaskType: SubtaskTypeArchitecture}
+
+	svc := NewSubtaskService(st, nil, nil)
+	if err := svc.advanceNextSubtask(context.Background(), parentID, time.Now().UTC()); err != nil {
+		t.Fatalf("advanceNextSubtask failed: %v", err)
+	}
+	if got := st.subtasks[archID].Status; got != SubtaskStatusDraft {
+		t.Fatalf("expected later draft to remain DRAFT because blocked blocker exists, got %s", got)
+	}
+	if len(st.history) != 0 {
+		t.Fatalf("expected no history entries, got %d", len(st.history))
 	}
 }

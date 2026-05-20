@@ -2,6 +2,8 @@ package engineering
 
 import (
 	"context"
+	"log/slog"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -62,7 +64,7 @@ func (s *SubtaskService) Create(ctx context.Context, input CreateSubtaskInput) (
 			ParentTaskID: input.ParentTaskID,
 			SubtaskID:    &subtask.ID,
 			ActivityType: ActivitySubtaskCreated,
-			Summary:      new("Subtask created: " + input.Title),
+			Summary:      strPtr("Subtask created: " + input.Title),
 		})
 
 		// Run aggregator inside the same transaction.
@@ -183,6 +185,14 @@ func (s *SubtaskService) ChangeStatus(ctx context.Context, input ChangeStatusInp
 			return err
 		}
 
+		// Gate advancement: when USER completes a subtask, advance the next
+		// eligible DRAFT subtask to READY in the same transaction.
+		if input.ToStatus == SubtaskStatusCompleted && input.ChangedByType == ChangedByUser {
+			if err := s.advanceNextSubtask(txCtx, subtask.ParentTaskID, now); err != nil {
+				slog.Warn("gate advancement failed", "parentTaskID", subtask.ParentTaskID, "error", err)
+			}
+		}
+
 		// Record activity (best-effort inside tx).
 		summary := fromStatus + " -> " + input.ToStatus
 		_ = s.recordActivity(txCtx, RecordActivityInput{
@@ -203,6 +213,76 @@ func (s *SubtaskService) ChangeStatus(ctx context.Context, input ChangeStatusInp
 	}
 
 	return s.engStore.GetSubtask(ctx, input.SubtaskID)
+}
+
+// advanceNextSubtask advances eligible DRAFT subtasks to READY after a prior
+// completion. It runs inside the caller's transaction.
+func (s *SubtaskService) advanceNextSubtask(ctx context.Context, parentTaskID uuid.UUID, now time.Time) error {
+	subtasks, err := s.engStore.ListSubtasksByParentTask(ctx, parentTaskID)
+	if err != nil {
+		return err
+	}
+
+	sort.SliceStable(subtasks, func(i, j int) bool {
+		if subtasks[i].SortOrder == subtasks[j].SortOrder {
+			return subtasks[i].ID.String() < subtasks[j].ID.String()
+		}
+		return subtasks[i].SortOrder < subtasks[j].SortOrder
+	})
+
+	for i := range subtasks {
+		sub := subtasks[i]
+		if sub.Status != SubtaskStatusDraft {
+			continue
+		}
+		eligible := true
+		for _, prev := range subtasks {
+			if prev.SortOrder >= sub.SortOrder {
+				break
+			}
+			if prev.Status != SubtaskStatusCompleted && prev.Status != SubtaskStatusCancelled {
+				eligible = false
+				break
+			}
+		}
+		if !eligible {
+			continue
+		}
+
+		updates := map[string]any{
+			"status":     SubtaskStatusReady,
+			"updated_at": now,
+		}
+		if err := s.engStore.UpdateSubtask(ctx, sub.ID, updates); err != nil {
+			return err
+		}
+
+		fromStatus := sub.Status
+		reason := "auto-advanced after previous completion"
+		hist := &EngineeringSubtaskStatusHistory{
+			ID:            uuid.Must(uuid.NewV7()),
+			SubtaskID:     sub.ID,
+			ParentTaskID:  parentTaskID,
+			FromStatus:    &fromStatus,
+			ToStatus:      SubtaskStatusReady,
+			Reason:        &reason,
+			ChangedByType: ChangedBySystemAggregator,
+			ChangedAt:     now,
+		}
+		if err := s.engStore.AppendStatusHistory(ctx, hist); err != nil {
+			return err
+		}
+
+		summary := fromStatus + " -> " + SubtaskStatusReady
+		_ = s.recordActivity(ctx, RecordActivityInput{
+			ParentTaskID: parentTaskID,
+			SubtaskID:    &sub.ID,
+			ActivityType: ActivitySubtaskStatusChanged,
+			Summary:      &summary,
+		})
+	}
+
+	return nil
 }
 
 // Delete removes a subtask and runs the aggregator inside a transaction.
@@ -236,4 +316,4 @@ func (s *SubtaskService) recordActivity(ctx context.Context, input RecordActivit
 }
 
 //go:fix inline
-func strPtr(s string) *string { return new(s) }
+func strPtr(s string) *string { return &s }
