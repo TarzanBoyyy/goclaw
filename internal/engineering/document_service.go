@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	intdrive "github.com/nextlevelbuilder/goclaw/internal/integrations/drive"
+	"github.com/nextlevelbuilder/goclaw/internal/store"
 )
 
 // DocumentService manages engineering markdown documents.
@@ -175,17 +176,25 @@ func (s *DocumentService) RefreshDrive(ctx context.Context, documentID uuid.UUID
 	if driveRow == nil {
 		return nil, errors.New("missing drive binding")
 	}
-	meta, markdown, syncErr := intdrive.SyncDocument(ctx, intdrive.NewClient(nil), driveRow.DriveFileID)
+	userID := store.UserIDFromContext(ctx)
+	tokenSource, err := intdrive.GetTokenSource(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	client := intdrive.NewAuthedClient(tokenSource)
+	meta, markdown, syncErr := intdrive.SyncDocument(ctx, client, driveRow.DriveFileID)
 	now := time.Now().UTC()
 	driveRow.UpdatedAt = now
 	driveRow.LastSyncedAt = &now
 	if syncErr != nil {
 		errMsg := syncErr.Error()
 		driveRow.SyncError = &errMsg
+		driveRow.Raw = intdrive.NewSyncErrorPayload(syncErr)
 		_ = s.engStore.UpsertDriveDoc(ctx, driveRow)
 		return doc, syncErr
 	}
 	driveRow.SyncError = nil
+	driveRow.Raw = nil
 	if meta != nil {
 		driveRow.DriveMime = ptrString(meta.MimeType)
 		driveRow.DriveURL = ptrString(meta.WebViewLink)
@@ -196,7 +205,7 @@ func (s *DocumentService) RefreshDrive(ctx context.Context, documentID uuid.UUID
 			driveRow.OwnerEmail = ptrString(meta.Owners[0].EmailAddress)
 		}
 	}
-	if markdown != "" {
+	if syncErr == nil && markdown != "" {
 		if err := s.engStore.UpdateDocument(ctx, doc.ID, map[string]any{"content_markdown": markdown, "updated_at": now}); err != nil {
 			return nil, err
 		}

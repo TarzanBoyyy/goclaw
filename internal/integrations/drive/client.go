@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"golang.org/x/oauth2"
 )
 
 const defaultAPIBase = "https://www.googleapis.com/drive/v3"
@@ -23,6 +25,20 @@ func NewClient(httpClient *http.Client) *Client {
 		httpClient = &http.Client{Timeout: 20 * time.Second}
 	}
 	return &Client{baseURL: defaultAPIBase, httpClient: httpClient}
+}
+
+// NewAuthedClient creates a Drive client that injects Bearer tokens from a token source.
+func NewAuthedClient(tokenSource oauth2.TokenSource) *Client {
+	if tokenSource == nil {
+		return NewClient(nil)
+	}
+	return NewClient(&http.Client{
+		Timeout: 20 * time.Second,
+		Transport: &oauth2.Transport{
+			Source: tokenSource,
+			Base:   http.DefaultTransport,
+		},
+	})
 }
 
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, out any) error {
