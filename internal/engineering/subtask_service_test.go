@@ -17,6 +17,7 @@ type stubStore struct {
 	history   []EngineeringSubtaskStatusHistory
 	activity  []EngineeringActivity
 	docs      map[uuid.UUID]*EngineeringDocument
+	driveDocs map[uuid.UUID]*DriveDocRow
 	comments  []EngineeringComment
 	repoLinks map[uuid.UUID]*EngineeringRepoLink
 	snapshots []EngineeringProgressSnapshot
@@ -26,6 +27,7 @@ func newStubStore() *stubStore {
 	return &stubStore{
 		subtasks:  make(map[uuid.UUID]*EngineeringSubtask),
 		docs:      make(map[uuid.UUID]*EngineeringDocument),
+		driveDocs: make(map[uuid.UUID]*DriveDocRow),
 		repoLinks: make(map[uuid.UUID]*EngineeringRepoLink),
 	}
 }
@@ -130,6 +132,20 @@ func (s *stubStore) ListDocuments(_ context.Context, parentTaskID uuid.UUID) ([]
 		}
 	}
 	return result, nil
+}
+func (s *stubStore) GetDriveDoc(_ context.Context, documentID uuid.UUID) (*DriveDocRow, error) {
+	if d, ok := s.driveDocs[documentID]; ok {
+		cp := *d
+		return &cp, nil
+	}
+	return nil, nil
+}
+func (s *stubStore) UpsertDriveDoc(_ context.Context, d *DriveDocRow) error {
+	if d.ID == uuid.Nil {
+		d.ID = uuid.Must(uuid.NewV7())
+	}
+	s.driveDocs[d.DocumentID] = d
+	return nil
 }
 func (s *stubStore) CreateComment(_ context.Context, c *EngineeringComment) error {
 	s.comments = append(s.comments, *c)

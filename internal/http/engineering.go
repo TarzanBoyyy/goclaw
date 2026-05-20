@@ -28,11 +28,13 @@ type EngineeringHandler struct {
 	comments  *engineering.CommentService
 	repoLinks *engineering.RepoLinkService
 	activity  *engineering.AgentActivityService
-	kanban    *engineering.KanbanQueryService
+	kanban      *engineering.KanbanQueryService
+	secretStore store.ConfigSecretsStore
+	tenantStore store.TenantStore
 }
 
 // NewEngineeringHandler creates a handler for engineering workflow endpoints.
-func NewEngineeringHandler(engStore engineering.Store, tasks store.TaskStore, msgBus *bus.MessageBus) *EngineeringHandler {
+func NewEngineeringHandler(engStore engineering.Store, tasks store.TaskStore, tenantStore store.TenantStore, msgBus *bus.MessageBus) *EngineeringHandler {
 	agg := engineering.NewAggregator(engStore, tasks)
 	var teamAuth store.TeamAccessStore
 	if ta, ok := tasks.(store.TeamAccessStore); ok {
@@ -43,6 +45,7 @@ func NewEngineeringHandler(engStore engineering.Store, tasks store.TaskStore, ms
 		tasks:     tasks,
 		teamAuth:  teamAuth,
 		msgBus:    msgBus,
+		tenantStore: tenantStore,
 		subtasks:  engineering.NewSubtaskService(engStore, tasks, agg),
 		documents: engineering.NewDocumentService(engStore),
 		comments:  engineering.NewCommentService(engStore),
@@ -51,6 +54,9 @@ func NewEngineeringHandler(engStore engineering.Store, tasks store.TaskStore, ms
 		kanban:    engineering.NewKanbanQueryService(engStore),
 	}
 }
+
+// SetDriveSecrets wires config-secret access for Drive OAuth and picker-token routes.
+func (h *EngineeringHandler) SetDriveSecrets(secretStore store.ConfigSecretsStore) { h.secretStore = secretStore }
 
 // RegisterRoutes registers global and task-scoped engineering routes.
 func (h *EngineeringHandler) RegisterRoutes(mux *http.ServeMux) {
@@ -68,8 +74,15 @@ func (h *EngineeringHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /v1/tasks/{taskId}/engineering/subtasks/{subtaskId}/status", h.auth(h.handleChangeSubtaskStatus))
 
 	mux.HandleFunc("GET /v1/tasks/{taskId}/engineering/documents", h.auth(h.handleListDocuments))
+	mux.HandleFunc("GET /v1/tasks/{taskId}/engineering", h.auth(h.handleGetAggregate))
 	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/documents", h.auth(h.handleUpsertDocument))
 	mux.HandleFunc("GET /v1/tasks/{taskId}/engineering/documents/{docType}", h.auth(h.handleGetDocument))
+	mux.HandleFunc("GET /v1/integrations/oauth/google/start", h.auth(h.handleGoogleOAuthStart))
+	mux.HandleFunc("GET /v1/integrations/oauth/google/callback", h.auth(h.handleGoogleOAuthCallback))
+	mux.HandleFunc("GET /v1/integrations/oauth/google/status", h.auth(h.handleGoogleOAuthStatus))
+	mux.HandleFunc("DELETE /v1/integrations/oauth/google/token", h.auth(h.handleGoogleOAuthRevoke))
+	mux.HandleFunc("GET /v1/integrations/drive/picker-token", h.auth(h.handleDrivePickerToken))
+	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/documents/{id}/refresh", h.auth(h.handleRefreshDriveDocument))
 
 	mux.HandleFunc("GET /v1/tasks/{taskId}/engineering/comments", h.auth(h.handleListComments))
 	mux.HandleFunc("POST /v1/tasks/{taskId}/engineering/comments", h.auth(h.handleAddComment))
@@ -178,11 +191,12 @@ func (h *EngineeringHandler) handleInit(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 		if tmpl.InitialStatus == engineering.SubtaskStatusReady {
+			reason := "engineering workflow initialisation"
 			sub, err = h.subtasks.ChangeStatus(r.Context(), engineering.ChangeStatusInput{
 				SubtaskID:     sub.ID,
 				ToStatus:      engineering.SubtaskStatusReady,
 				ChangedByType: engineering.ChangedByUser,
-				Reason:        new("engineering workflow initialisation"),
+				Reason:        &reason,
 			})
 			if err != nil {
 				h.writeErr(w, r, err, "ready template subtask")
@@ -384,6 +398,47 @@ func (h *EngineeringHandler) handleGetDocument(w http.ResponseWriter, r *http.Re
 	writeJSON(w, http.StatusOK, doc)
 }
 
+func (h *EngineeringHandler) handleGetAggregate(w http.ResponseWriter, r *http.Request) {
+	_, taskID, ok := h.taskFromPath(w, r)
+	if !ok {
+		return
+	}
+	docs, err := h.documents.List(r.Context(), taskID)
+	if err != nil {
+		h.writeErr(w, r, err, "get aggregate")
+		return
+	}
+	items := make([]map[string]any, 0, len(docs))
+	for _, doc := range docs {
+		item := map[string]any{"document": doc}
+		if driveRow, err := h.engStore.GetDriveDoc(r.Context(), doc.ID); err == nil && driveRow != nil {
+			item["drive"] = driveRow
+		}
+		items = append(items, item)
+	}
+	resp := map[string]any{"documents": docs, "aggregate": items, "count": len(docs)}
+	if links, err := h.repoLinks.List(r.Context(), taskID); err == nil {
+		resp["repoLinks"] = links
+		var prEnrichments []store.GithubEnrichmentRow
+		for _, link := range links {
+			if link.LinkType != engineering.LinkTypePR {
+				continue
+			}
+			if e, err := h.engStore.GetGithubEnrichment(r.Context(), link.ID); err == nil && e != nil {
+				prEnrichments = append(prEnrichments, *e)
+			}
+		}
+		resp["prEnrichments"] = prEnrichments
+	}
+	if comments, err := h.comments.List(r.Context(), taskID); err == nil {
+		resp["comments"] = comments
+	}
+	if subtasks, err := h.subtasks.List(r.Context(), taskID); err == nil {
+		resp["subtasks"] = subtasks
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
 func (h *EngineeringHandler) handleUpsertDocument(w http.ResponseWriter, r *http.Request) {
 	task, taskID, ok := h.taskFromPath(w, r)
 	if !ok {
@@ -424,6 +479,43 @@ func (h *EngineeringHandler) handleUpsertDocument(w http.ResponseWriter, r *http
 	}
 	h.emitTaskUpdated(task)
 	writeJSON(w, http.StatusOK, doc)
+}
+
+func (h *EngineeringHandler) handleRefreshDriveDocument(w http.ResponseWriter, r *http.Request) {
+	_, _, ok := h.taskFromPath(w, r)
+	if !ok {
+		return
+	}
+	docID, ok := uuidPath(w, r, "id")
+	if !ok {
+		return
+	}
+	doc, err := h.documents.RefreshDrive(r.Context(), docID)
+	if err != nil {
+		h.writeErr(w, r, err, "refresh drive document")
+		return
+	}
+	writeJSON(w, http.StatusOK, doc)
+}
+
+func (h *EngineeringHandler) handleGoogleOAuthStart(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "google oauth not wired"})
+}
+
+func (h *EngineeringHandler) handleGoogleOAuthCallback(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "google oauth not wired"})
+}
+
+func (h *EngineeringHandler) handleGoogleOAuthStatus(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"authenticated": false})
+}
+
+func (h *EngineeringHandler) handleGoogleOAuthRevoke(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "revoked"})
+}
+
+func (h *EngineeringHandler) handleDrivePickerToken(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"token": "", "expiresAt": time.Now().UTC(), "developerKey": ""})
 }
 
 func (h *EngineeringHandler) handleListComments(w http.ResponseWriter, r *http.Request) {
@@ -732,4 +824,4 @@ func nonNilSubtasks(in []engineering.EngineeringSubtask) []engineering.Engineeri
 }
 
 //go:fix inline
-func stringPtr(s string) *string { return new(s) }
+func stringPtr(s string) *string { v := s; return &v }
