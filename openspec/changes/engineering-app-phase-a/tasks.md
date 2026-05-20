@@ -138,4 +138,4 @@
 - [x] 17.1 Update `GOCLAW_ENGINEERING_DATA_MAPPING.md` if any decisions changed during implementation. (Added §8 Implementation notes documenting `ErrValidation` → `ErrInvalidRequest` rename, cross-tenant → `ErrNotFound` IDOR pattern, history-append concurrency invariant.)
 - [x] 17.2 Add a one-paragraph `ui/engineering/README.md` covering dev/build/deploy and the API-key login flow.
 - [x] 17.3 Mark the prior change `engineering-workflow-ui` as superseded in its proposal and prepare it for archive in a separate change.
-- [ ] 17.4 Open the PR against `dev` with the change name `feat(engineering-app-phase-a): separate engineering UI + workflow-status WS method`.
+- [x] 17.4 Open the PR against `dev` with the change name `feat(engineering-app-phase-a): separate engineering UI + workflow-status WS method`. (Committed as 312a7d68 on feat/engineering-app-phase-a branch.)
