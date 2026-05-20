@@ -248,5 +248,17 @@ func init() {
 		MsgEngBodyRequired:           "内容是必填项",
 		MsgEngDocTypeRequired:        "doc_type 是必填项",
 		MsgEngNotEngineeringEnabled:  "任务未启用工程模式",
+
+		// Drive integration
+		MsgDriveAuthMissing:   "Google Drive 身份验证缺失或无效",
+		MsgDriveQuotaExceeded: "Google Drive 存储配额已超出",
+		MsgDriveFileNotFound:  "未找到 Google Drive 文件",
+		MsgDriveInvalidURL:    "无效的 Google Drive URL",
+
+		// GitHub integrations
+		MsgGithubAuthMissing: "缺少 GitHub PAT",
+		MsgGithubRateLimited: "GitHub 请求频率受限",
+		MsgGithubPRNotFound:  "未找到 GitHub pull request",
+		MsgGithubInvalidURL:  "无效的 GitHub pull request URL",
 	})
 }

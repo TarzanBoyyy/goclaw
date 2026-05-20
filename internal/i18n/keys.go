@@ -250,4 +250,16 @@ const (
 	MsgEngBodyRequired           = "error.eng_body_required"
 	MsgEngDocTypeRequired        = "error.eng_doc_type_required"
 	MsgEngNotEngineeringEnabled  = "error.eng_not_engineering_enabled"
+
+	// --- Drive integration ---
+	MsgDriveAuthMissing   = "error.drive_auth_missing"
+	MsgDriveQuotaExceeded = "error.drive_quota_exceeded"
+	MsgDriveFileNotFound  = "error.drive_file_not_found"
+	MsgDriveInvalidURL    = "error.drive_invalid_url"
+
+	// --- GitHub integrations ---
+	MsgGithubAuthMissing = "error.github_auth_missing"
+	MsgGithubRateLimited = "error.github_rate_limited"
+	MsgGithubPRNotFound  = "error.github_pr_not_found"
+	MsgGithubInvalidURL  = "error.github_invalid_url"
 )
