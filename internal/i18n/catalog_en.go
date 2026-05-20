@@ -248,5 +248,17 @@ func init() {
 		MsgEngBodyRequired:           "body is required",
 		MsgEngDocTypeRequired:        "doc_type is required",
 		MsgEngNotEngineeringEnabled:  "task is not engineering-enabled",
+
+		// Drive integration
+		MsgDriveAuthMissing:   "Google Drive authentication is missing or invalid",
+		MsgDriveQuotaExceeded: "Google Drive storage quota exceeded",
+		MsgDriveFileNotFound:  "Google Drive file not found",
+		MsgDriveInvalidURL:    "invalid Google Drive URL",
+
+		// GitHub integrations
+		MsgGithubAuthMissing: "GitHub PAT is missing",
+		MsgGithubRateLimited: "GitHub rate limited",
+		MsgGithubPRNotFound:  "GitHub pull request not found",
+		MsgGithubInvalidURL:  "invalid GitHub pull request URL",
 	})
 }

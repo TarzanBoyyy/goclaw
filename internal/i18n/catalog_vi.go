@@ -248,5 +248,17 @@ func init() {
 		MsgEngBodyRequired:           "nội dung là bắt buộc",
 		MsgEngDocTypeRequired:        "doc_type là bắt buộc",
 		MsgEngNotEngineeringEnabled:  "task chưa được kích hoạt kỹ thuật",
+
+		// Drive integration
+		MsgDriveAuthMissing:   "xác thực Google Drive bị thiếu hoặc không hợp lệ",
+		MsgDriveQuotaExceeded: "đã vượt quá hạn mức lưu trữ của Google Drive",
+		MsgDriveFileNotFound:  "không tìm thấy tệp Google Drive",
+		MsgDriveInvalidURL:    "URL Google Drive không hợp lệ",
+
+		// GitHub integrations
+		MsgGithubAuthMissing: "Thiếu PAT GitHub",
+		MsgGithubRateLimited: "Bị giới hạn tốc độ GitHub",
+		MsgGithubPRNotFound:  "Không tìm thấy pull request GitHub",
+		MsgGithubInvalidURL:  "URL pull request GitHub không hợp lệ",
 	})
 }

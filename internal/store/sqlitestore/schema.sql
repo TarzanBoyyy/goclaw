@@ -1764,6 +1764,30 @@ CREATE TABLE IF NOT EXISTS engineering_repo_link (
 );
 CREATE INDEX IF NOT EXISTS idx_eng_repo_parent ON engineering_repo_link(parent_task_id);
 
+CREATE TABLE IF NOT EXISTS engineering_github_enrichment (
+    id TEXT NOT NULL PRIMARY KEY,
+    repo_link_id TEXT NOT NULL UNIQUE REFERENCES engineering_repo_link(id) ON DELETE CASCADE,
+    pr_state TEXT,
+    pr_title TEXT,
+    pr_author TEXT,
+    commits_ahead INTEGER NOT NULL DEFAULT 0,
+    commits_behind INTEGER NOT NULL DEFAULT 0,
+    additions INTEGER NOT NULL DEFAULT 0,
+    deletions INTEGER NOT NULL DEFAULT 0,
+    changed_files INTEGER NOT NULL DEFAULT 0,
+    review_state TEXT,
+    ci_state TEXT,
+    ci_url TEXT,
+    merged_at TEXT,
+    closed_at TEXT,
+    enriched_at TEXT,
+    enrich_error TEXT,
+    raw TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_github_enrichment_repo_link ON engineering_github_enrichment(repo_link_id);
+
 CREATE TABLE IF NOT EXISTS engineering_agent_activity (
     id             TEXT NOT NULL PRIMARY KEY,
     parent_task_id TEXT NOT NULL REFERENCES team_tasks(id) ON DELETE CASCADE,
@@ -1790,3 +1814,27 @@ CREATE TABLE IF NOT EXISTS engineering_progress_snapshot (
     metadata           TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS idx_eng_progress_parent ON engineering_progress_snapshot(parent_task_id, captured_at DESC);
+
+-- ============================================================
+-- Table: engineering_drive_doc
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS engineering_drive_doc (
+    id             TEXT NOT NULL PRIMARY KEY,
+    document_id    TEXT NOT NULL UNIQUE REFERENCES engineering_task_document(id) ON DELETE CASCADE,
+    drive_file_id  TEXT NOT NULL,
+    drive_mime     TEXT,
+    drive_url      TEXT,
+    embed_url      TEXT,
+    thumbnail_url  TEXT,
+    owner_email    TEXT,
+    drive_modified TEXT,
+    last_synced_at TEXT,
+    sync_error     TEXT,
+    raw            TEXT NOT NULL DEFAULT '{}',
+    created_at     TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at     TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_drive_doc_document ON engineering_drive_doc(document_id);
+CREATE INDEX IF NOT EXISTS idx_drive_doc_file_id ON engineering_drive_doc(drive_file_id);
