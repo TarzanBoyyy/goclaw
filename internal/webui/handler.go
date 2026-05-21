@@ -6,9 +6,9 @@ import (
 	"strings"
 )
 
-// apiPrefixes are URL prefixes reserved for backend APIs and other SPAs.
+// apiPrefixes are URL prefixes reserved for backend APIs.
 // Requests matching these are never served by the main SPA handler.
-var apiPrefixes = []string{"/v1/", "/ws", "/health", "/mcp/", "/engineering", "/engineering/"}
+var apiPrefixes = []string{"/v1/", "/ws", "/health", "/mcp/"}
 
 const cspHeader = "default-src 'self'; script-src 'self' https://apis.google.com; frame-src https://docs.google.com https://drive.google.com"
 

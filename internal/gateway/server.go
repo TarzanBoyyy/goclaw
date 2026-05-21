@@ -19,7 +19,6 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/agent"
 	"github.com/nextlevelbuilder/goclaw/internal/bus"
 	"github.com/nextlevelbuilder/goclaw/internal/config"
-	"github.com/nextlevelbuilder/goclaw/internal/engineeringui"
 	httpapi "github.com/nextlevelbuilder/goclaw/internal/http"
 	mcpbridge "github.com/nextlevelbuilder/goclaw/internal/mcp"
 	"github.com/nextlevelbuilder/goclaw/internal/permissions"
@@ -196,15 +195,6 @@ func (s *Server) BuildMux() *http.ServeMux {
 				_, _ = w.Write([]byte(`{"error":"mcp bridge disabled: set GOCLAW_GATEWAY_TOKEN to enable"}`))
 			})
 		}
-	}
-
-	// Embedded engineering app (built with -tags embedengineeringui).
-	// Mounted under /engineering/* before the catch-all webui handler so
-	// requests to /engineering/* never fall through to the main SPA.
-	if h := engineeringui.Handler(); h != nil {
-		mux.Handle("/engineering", h)
-		mux.Handle("/engineering/", h)
-		slog.Info("serving embedded engineering UI at /engineering/")
 	}
 
 	// Embedded web UI (built with -tags embedui). Catch-all after all API routes.

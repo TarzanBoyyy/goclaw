@@ -69,10 +69,8 @@ up: version-file
 	$(UPGRADE) run --rm upgrade
 
 # Build image from local source (with pulled base layers), then start. Use for dev changes.
-# Builds the engineering app's static bundle first so docker-compose can copy
-# ui/engineering/dist into the image when ENABLE_EMBEDENGINEERINGUI=true (the
-# compose default).
-up-build: version-file check-engineering
+# Validate both frontend bundles before Docker so local UI regressions fail fast.
+up-build: version-file check-web check-engineering
 	GOCLAW_VERSION=$(VERSION) $(COMPOSE) build --pull
 	GOCLAW_VERSION=$(VERSION) $(COMPOSE) up -d
 	$(UPGRADE) run --rm upgrade
