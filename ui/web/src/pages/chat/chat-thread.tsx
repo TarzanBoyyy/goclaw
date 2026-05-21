@@ -154,7 +154,7 @@ export const ChatThread = memo(function ChatThread({
           {displayItems.map((item) => {
             switch (item.kind) {
               case "notification":
-                return <SystemNotification key={`notif-${item.idx}`} message={item.msg} onViewTasks={onToggleTaskPanel} />;
+                return <SystemNotification key={`notif-${item.idx}`} message={item.msg} />;
               case "message":
                 return <MessageBubble key={`msg-${item.idx}`} message={item.msg} />;
               case "merged-tools":

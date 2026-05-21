@@ -6,7 +6,6 @@ import { buildTaskLookup, buildMemberLookup, buildEmojiLookup } from "./board-ut
 import { BoardToolbar } from "./board-toolbar";
 import { KanbanBoard } from "./kanban-board";
 import { TaskList } from "../task-sections";
-import { CreateTaskDialog } from "./create-task-dialog";
 
 const TaskDetailDialog = lazy(() =>
   import("../task-sections/task-detail-dialog").then((m) => ({ default: m.TaskDetailDialog }))
@@ -31,13 +30,12 @@ interface BoardContainerProps {
   deleteTask?: (teamId: string, taskId: string) => Promise<void>;
   deleteTasksBulk?: (teamId: string, taskIds: string[]) => Promise<number>;
   addTaskComment?: (teamId: string, taskId: string, content: string) => Promise<void>;
-  createTask?: (teamId: string, params: { subject: string; description?: string; priority?: number; taskType?: string; assignTo?: string; channel?: string; chatId?: string }) => Promise<any>;
   onWorkspace?: () => void;
 }
 
 export const BoardContainer = memo(function BoardContainer({
   teamId, members, scopes, isTeamV2,
-  getTeamTasks, getTaskDetail, getTaskLight, deleteTask, deleteTasksBulk, addTaskComment, createTask, onWorkspace,
+  getTeamTasks, getTaskDetail, getTaskLight, deleteTask, deleteTasksBulk, addTaskComment, onWorkspace,
 }: BoardContainerProps) {
   const { t } = useTranslation("teams");
   const viewMode = useBoardStore((s) => s.viewMode);
@@ -48,7 +46,6 @@ export const BoardContainer = memo(function BoardContainer({
   const [selectedTask, setSelectedTask] = useState<TeamTaskData | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [singleDeleting, setSingleDeleting] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
 
   const { tasks, initialized, refreshing, load } = useBoardTasks({
     teamId,
@@ -73,13 +70,7 @@ export const BoardContainer = memo(function BoardContainer({
   // ── Callbacks for children ──
 
   const handleRefresh = useCallback(() => load(true), [load]);
-  const handleCreateTask = useCallback(() => {
-    if (createTask) {
-      setCreateOpen(true);
-    } else {
-      toast.info(t("board.createViaChat"));
-    }
-  }, [createTask, t]);
+  const handleCreateTask = useCallback(() => toast.info(t("board.createViaChat")), [t]);
   const handleTaskClick = useCallback((task: TeamTaskData) => setSelectedTask(task), []);
   const handleCloseDetail = useCallback(() => setSelectedTask(null), []);
   const handleNavigateTask = useCallback((taskId: string) => {
@@ -108,7 +99,7 @@ export const BoardContainer = memo(function BoardContainer({
   }, [teamId, deleteTargetId, t]);
 
   return (
-    <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4 md:overflow-hidden">
+    <div className="flex flex-1 flex-col gap-3 overflow-hidden p-3 sm:p-4">
       <BoardToolbar
         statusFilter={statusFilter}
         onStatusFilter={setStatusFilter}
@@ -121,9 +112,9 @@ export const BoardContainer = memo(function BoardContainer({
         onWorkspace={onWorkspace}
       />
 
-      <div className="flex flex-1 flex-col min-h-0 md:overflow-auto">
+      <div className="flex flex-1 flex-col min-h-0 overflow-hidden">
         {!initialized ? (
-          <BoardSkeleton />
+          <div className="py-12 text-center text-sm text-muted-foreground">{t("tasks.loading")}</div>
         ) : viewMode === "kanban" ? (
           <KanbanBoard
             tasks={tasks}
@@ -178,41 +169,6 @@ export const BoardContainer = memo(function BoardContainer({
           />
         </Suspense>
       )}
-
-      {createTask && (
-        <CreateTaskDialog
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          teamId={teamId}
-          members={members}
-          selectedScope={selectedScope}
-          createTask={createTask}
-          onCreated={() => { setCreateOpen(false); load(true); }}
-        />
-      )}
     </div>
   );
 });
-
-function BoardSkeleton() {
-  return (
-    <div className="flex gap-3 overflow-x-auto p-4">
-      {[1, 2, 3, 4].map((i) => (
-        <div key={i} className="flex min-w-[280px] flex-1 max-w-[360px] shrink-0 flex-col gap-2 rounded-xl border bg-card p-3 shadow-sm">
-          <div className="flex items-center gap-2 pb-1">
-            <div className="h-2.5 w-2.5 rounded-full bg-muted animate-pulse" />
-            <div className="h-3.5 w-20 rounded bg-muted animate-pulse" />
-            <div className="ml-auto h-4 w-6 rounded-full bg-muted animate-pulse" />
-          </div>
-          {[1, 2, 3].map((j) => (
-            <div key={j} className="rounded-lg border bg-background p-2.5 space-y-2">
-              <div className="h-3 w-3/4 rounded bg-muted animate-pulse" />
-              <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
-              <div className="h-1.5 w-full rounded-full bg-muted animate-pulse" />
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}

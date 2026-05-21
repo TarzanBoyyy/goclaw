@@ -70,7 +70,6 @@ export function ServerSection({ data, onSave, saving }: Props) {
               value={draft.host ?? ""}
               onChange={(e) => update({ host: e.target.value })}
               placeholder="0.0.0.0"
-              className="text-base md:text-sm"
             />
           </div>
           <div className="grid gap-1.5">
@@ -80,7 +79,6 @@ export function ServerSection({ data, onSave, saving }: Props) {
               value={draft.port ?? ""}
               onChange={(e) => update({ port: Number(e.target.value) })}
               placeholder="18790"
-              className="text-base md:text-sm"
             />
           </div>
           <div className="grid gap-1.5">
@@ -91,7 +89,6 @@ export function ServerSection({ data, onSave, saving }: Props) {
               disabled={isSecret(draft.token)}
               readOnly={isSecret(draft.token)}
               onChange={(e) => update({ token: e.target.value })}
-              className="text-base md:text-sm"
             />
             {isSecret(draft.token) && (
               <p className="text-xs text-muted-foreground">{t("gateway.tokenManaged")}</p>

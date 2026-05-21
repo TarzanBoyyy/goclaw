@@ -30,27 +30,5 @@
     "title": "Select an agent",
     "description": "Choose an agent to start chatting"
   },
-  "imageGenDownloadName": "generated-{{timestamp}}.png",
-  "tasks": {
-    "title": "Tasks",
-    "filterActive": "Active",
-    "filterAll": "All",
-    "noActive": "No active tasks",
-    "noTasks": "No tasks",
-    "openInBoard": "Open in team board",
-    "teamActive_one": "{{count}} task active",
-    "teamActive_other": "{{count}} tasks active",
-    "closePanel": "Close task panel",
-    "openPanel": "Open task panel"
-  },
-  "activity": {
-    "thinking": "Thinking…",
-    "tool_exec": "Running tool…",
-    "streaming": "Responding…",
-    "compacting": "Compacting…",
-    "retrying": "Retrying…",
-    "leader_processing": "Processing team results…",
-    "running": "Running…",
-    "ready": "Ready"
-  }
+  "imageGenDownloadName": "generated-{{timestamp}}.png"
 }

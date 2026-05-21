@@ -10,9 +10,8 @@
   "tab": { "engineering": "Kỹ thuật" },
   "dragError": "Không thể di chuyển subtask",
   "comments": { "placeholder": "Thêm bình luận...", "submit": "Gửi", "empty": "Chưa có bình luận" },
-  "repoLinks": { "title": "Liên kết Repo", "empty": "Không có liên kết repo", "addLink": "Thêm liên kết", "add": "Thêm", "invalidUrl": "Phải là URL GitHub (https://github.com/...)", "addError": "Không thể thêm liên kết" },
-  "documents": { "title": "Tài liệu", "empty": "Không có tài liệu", "driveTitle": "Tài liệu Drive", "driveEmpty": "Chưa có tài liệu Drive", "pickFromDrive": "Chọn từ Drive", "picking": "Đang mở…" },
-  "oauth": { "githubTitle": "Tích hợp GitHub", "githubDesc": "Personal Access Token để làm giàu dữ liệu PR. Yêu cầu quyền repo:read.", "googleTitle": "Tích hợp Google Drive", "googleDesc": "Kết nối tài khoản Google để đính kèm tài liệu Drive vào nhiệm vụ kỹ thuật.", "connected": "Đã kết nối", "connectedAs": "Đã kết nối với {{email}}", "lastUsed": "dùng lần cuối", "revoke": "Thu hồi", "disconnect": "Ngắt kết nối", "connectGoogle": "Kết nối Google Drive", "save": "Lưu" },
+  "repoLinks": { "title": "Liên kết Repo", "empty": "Không có liên kết repo" },
+  "documents": { "title": "Tài liệu", "empty": "Không có tài liệu" },
   "github.refresh": "Làm mới",
   "github.status.synced": "Đã đồng bộ",
   "github.status.error": "Lỗi",
@@ -22,41 +21,5 @@
   "drive.syncError": "Lỗi đồng bộ",
   "comments": { "title": "Bình luận", "placeholder": "Thêm bình luận...", "submit": "Gửi", "empty": "Chưa có bình luận" },
   "progress": { "title": "Tiến độ", "step": "Bước: {{step}}" },
-  "activity": { "title": "Hoạt động", "empty": "Chưa có hoạt động" },
-  "gate": {
-    "successPM": "Phạm vi PM đã được phê duyệt — Kiến trúc hiện là READY",
-    "successArchitecture": "Kiến trúc đã được phê duyệt — Triển khai hiện là READY",
-    "successReview": "Đánh giá đã được phê duyệt — QA hiện là READY",
-    "successQA": "QA đã vượt qua — nhiệm vụ hoàn thành",
-    "successDeploy": "Triển khai đã được đánh dấu hoàn thành",
-    "confirmQA": "Bạn có chắc không? Thao tác này sẽ đánh dấu QA hoàn thành và đóng quy trình.",
-    "confirmDeploy": "Bạn có chắc không? Thao tác này sẽ đánh dấu triển khai hoàn thành.",
-    "confirmTitle": "Xác nhận hành động",
-    "confirmCancel": "Hủy",
-    "confirmProceed": "Tiếp tục"
-  },
-  "init": {
-    "title": "Khởi tạo quy trình kỹ thuật",
-    "description": "Chọn mẫu quy trình để tạo các nhiệm vụ con mặc định cho nhiệm vụ này.",
-    "templateFullstack": "Fullstack — PM, Kiến trúc, Backend, Frontend, Đánh giá, QA, Triển khai",
-    "templateBackend": "Backend — PM, Kiến trúc, Backend, Đánh giá, QA",
-    "templateFrontend": "Frontend — PM, Kiến trúc, Frontend, Đánh giá, QA",
-    "templateGeneral": "Chung — PM, Triển khai, Đánh giá",
-    "confirm": "Khởi tạo",
-    "cancel": "Hủy"
-  },
-  "doc": {
-    "saved": "Tài liệu đã được lưu",
-    "unsavedChanges": "Bạn có thay đổi chưa được lưu.",
-    "discardChanges": "Hủy thay đổi"
-  },
-  "emptyBoard": "Chưa có nhiệm vụ con",
-  "emptyBoardHint": "Khởi tạo quy trình kỹ thuật để tạo nhiệm vụ con cho nhiệm vụ này.",
-  "emptyBoardFilter": "Không có nhiệm vụ con nào khớp với bộ lọc này",
-  "clearFilters": "Xóa bộ lọc",
-  "initWorkflow": "Khởi tạo quy trình",
-  "emptySubtasks": "Chưa có nhiệm vụ con — khởi tạo quy trình để bắt đầu",
-  "emptyDocuments": "Chưa có tài liệu — agent sẽ viết tài liệu trong quá trình thực thi",
-  "emptyRepo": "Chưa có liên kết kho lưu trữ — đính kèm URL GitHub PR để theo dõi thay đổi code",
-  "emptyActivity": "Chưa có hoạt động — các hành động của agent sẽ hiển thị ở đây"
+  "activity": { "title": "Hoạt động", "empty": "Chưa có hoạt động" }
 }

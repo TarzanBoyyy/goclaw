@@ -10,9 +10,8 @@
   "tab": { "engineering": "Engineering" },
   "dragError": "Failed to move subtask",
   "comments": { "placeholder": "Add a comment...", "submit": "Submit", "empty": "No comments yet" },
-  "repoLinks": { "title": "Repo Links", "empty": "No repo links", "addLink": "Add link", "add": "Add", "invalidUrl": "Must be a GitHub URL (https://github.com/...)", "addError": "Failed to add link" },
-  "documents": { "title": "Documents", "empty": "No documents", "driveTitle": "Drive Documents", "driveEmpty": "No Drive documents attached", "pickFromDrive": "Pick from Drive", "picking": "Opening…" },
-  "oauth": { "githubTitle": "GitHub Integration", "githubDesc": "Personal Access Token for enriching PR data. Requires repo:read scope.", "googleTitle": "Google Drive Integration", "googleDesc": "Connect your Google account to attach Drive documents to engineering tasks.", "connected": "Connected", "connectedAs": "Connected as {{email}}", "lastUsed": "last used", "revoke": "Revoke", "disconnect": "Disconnect", "connectGoogle": "Connect Google Drive", "save": "Save" },
+  "repoLinks": { "title": "Repo Links", "empty": "No repo links" },
+  "documents": { "title": "Documents", "empty": "No documents" },
   "github.refresh": "Refresh",
   "github.status.synced": "Synced",
   "github.status.error": "Error",
@@ -22,41 +21,5 @@
   "drive.syncError": "Sync error",
   "comments": { "title": "Comments", "placeholder": "Add a comment...", "submit": "Submit", "empty": "No comments yet" },
   "progress": { "title": "Progress", "step": "Step: {{step}}" },
-  "activity": { "title": "Activity", "empty": "No activity yet" },
-  "gate": {
-    "successPM": "PM Scope approved — Architecture is now READY",
-    "successArchitecture": "Architecture approved — Implementation is now READY",
-    "successReview": "Review approved — QA is now READY",
-    "successQA": "QA passed — task is complete",
-    "successDeploy": "Deployment marked complete",
-    "confirmQA": "Are you sure? This will mark QA complete and close the workflow.",
-    "confirmDeploy": "Are you sure? This will mark deployment complete.",
-    "confirmTitle": "Confirm gate action",
-    "confirmCancel": "Cancel",
-    "confirmProceed": "Proceed"
-  },
-  "init": {
-    "title": "Initialize Engineering Workflow",
-    "description": "Choose a workflow template to create the default subtasks for this task.",
-    "templateFullstack": "Fullstack — PM, Architecture, Backend, Frontend, Review, QA, Deploy",
-    "templateBackend": "Backend — PM, Architecture, Backend, Review, QA",
-    "templateFrontend": "Frontend — PM, Architecture, Frontend, Review, QA",
-    "templateGeneral": "General — PM, Implementation, Review",
-    "confirm": "Initialize",
-    "cancel": "Cancel"
-  },
-  "doc": {
-    "saved": "Document saved",
-    "unsavedChanges": "You have unsaved changes.",
-    "discardChanges": "Discard changes"
-  },
-  "emptyBoard": "No subtasks yet",
-  "emptyBoardHint": "Initialize the engineering workflow to create subtasks for this task.",
-  "emptyBoardFilter": "No subtasks match this filter",
-  "clearFilters": "Clear filters",
-  "initWorkflow": "Initialize workflow",
-  "emptySubtasks": "No subtasks yet — initialize the workflow to get started",
-  "emptyDocuments": "No documents yet — agents write documents during workflow execution",
-  "emptyRepo": "No repository links — attach a GitHub PR URL to track code changes",
-  "emptyActivity": "No activity yet — agent actions will appear here"
+  "activity": { "title": "Activity", "empty": "No activity yet" }
 }

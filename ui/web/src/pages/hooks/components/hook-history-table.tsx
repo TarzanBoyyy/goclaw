@@ -19,6 +19,14 @@ export function HookHistoryTable({ hookId }: HookHistoryTableProps) {
 
   if (isPending) return <TableSkeleton />;
 
+  if (data?.note) {
+    return (
+      <div className="rounded-lg border bg-muted/40 px-4 py-6 text-center text-sm text-muted-foreground">
+        {t("history.phaseFourNote")}
+      </div>
+    );
+  }
+
   const executions = data?.executions ?? [];
 
   if (executions.length === 0) {

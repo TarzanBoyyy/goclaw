@@ -80,7 +80,7 @@ export function EngineeringLayout({ children, searchQuery, onSearchChange }: Eng
 
   return (
     <div
-      className="engineering-theme h-dvh w-full"
+      className="engineering-theme h-dvh w-full overflow-hidden"
       style={{
         display: "grid",
         gridTemplateColumns: collapsed ? "76px minmax(0, 1fr)" : "232px minmax(0, 1fr)",
@@ -227,7 +227,7 @@ export function EngineeringLayout({ children, searchQuery, onSearchChange }: Eng
         </div>
       </aside>
 
-      <div style={{ display: "grid", gridTemplateRows: "68px minmax(0, 1fr)", minWidth: 0, minHeight: 0, overflow: "hidden" }}>
+      <div style={{ display: "grid", gridTemplateRows: "68px minmax(0, 1fr)", minWidth: 0 }}>
         <header
           style={{
             display: "grid",

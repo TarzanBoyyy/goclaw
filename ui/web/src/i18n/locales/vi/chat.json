@@ -30,27 +30,5 @@
     "title": "Chọn agent",
     "description": "Chọn agent để bắt đầu trò chuyện"
   },
-  "imageGenDownloadName": "generated-{{timestamp}}.png",
-  "tasks": {
-    "title": "Nhiệm vụ",
-    "filterActive": "Đang chạy",
-    "filterAll": "Tất cả",
-    "noActive": "Không có nhiệm vụ đang chạy",
-    "noTasks": "Không có nhiệm vụ",
-    "openInBoard": "Xem trong bảng nhóm",
-    "teamActive_one": "{{count}} nhiệm vụ đang chạy",
-    "teamActive_other": "{{count}} nhiệm vụ đang chạy",
-    "closePanel": "Đóng bảng nhiệm vụ",
-    "openPanel": "Mở bảng nhiệm vụ"
-  },
-  "activity": {
-    "thinking": "Đang suy nghĩ…",
-    "tool_exec": "Đang chạy công cụ…",
-    "streaming": "Đang trả lời…",
-    "compacting": "Đang nén…",
-    "retrying": "Đang thử lại…",
-    "leader_processing": "Đang xử lý kết quả nhóm…",
-    "running": "Đang chạy…",
-    "ready": "Sẵn sàng"
-  }
+  "imageGenDownloadName": "generated-{{timestamp}}.png"
 }

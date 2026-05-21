@@ -91,18 +91,6 @@ export interface EngineeringDocument {
   updatedAt: string;
   createdBy?: string;
   updatedBy?: string;
-  /** Present when docType === "drive" */
-  drive?: {
-    driveFileId: string;
-    driveMime?: string;
-    driveUrl?: string;
-    embedUrl?: string;
-    thumbnailUrl?: string;
-    ownerEmail?: string;
-    driveModified?: string;
-    lastSyncedAt?: string;
-    syncError?: string;
-  };
 }
 
 export interface EngineeringComment {

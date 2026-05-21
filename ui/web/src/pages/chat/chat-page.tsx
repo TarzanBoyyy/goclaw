@@ -65,8 +65,6 @@ export function ChatPage() {
     activity,
     blockReplies,
     teamTasks,
-    allTasks,
-    teamId,
     expectRun,
     addLocalMessage,
   } = useChatMessages(sessionKey, agentId);
@@ -156,18 +154,13 @@ export function ChatPage() {
   const [chatSidebarOpen, setChatSidebarOpen] = useState(false);
   const [taskPanelOpen, setTaskPanelOpen] = useState(false);
 
-  // Auto-open task panel when new tasks arrive. Track whether the user
-  // deliberately closed the panel so we don't reopen on every re-render,
-  // but DO reopen when a new task dispatches after a quiet period.
+  // Auto-open task panel when first task appears, auto-close when all done.
   const prevTaskCountRef = useRef(0);
-  const userClosedRef = useRef(false);
   useEffect(() => {
     const prev = prevTaskCountRef.current;
     const curr = teamTasks.length;
-    // Open whenever active count rises (new dispatch) unless user dismissed
-    if (curr > prev && !userClosedRef.current) setTaskPanelOpen(true);
-    // Reset dismiss flag once all tasks are gone — next dispatch reopens
-    if (curr === 0) userClosedRef.current = false;
+    if (prev === 0 && curr > 0) setTaskPanelOpen(true);
+    if (curr === 0 && prev > 0) setTaskPanelOpen(false);
     prevTaskCountRef.current = curr;
   }, [teamTasks.length]);
 
@@ -301,7 +294,7 @@ export function ChatPage() {
       )}
 
       {/* Task panel — toggleable sidebar on the right */}
-      <TaskPanel tasks={teamTasks} allTasks={allTasks} teamId={teamId} open={taskPanelOpen} onClose={() => { userClosedRef.current = true; setTaskPanelOpen(false); }} />
+      <TaskPanel tasks={teamTasks} open={taskPanelOpen} onClose={() => setTaskPanelOpen(false)} />
     </div>
   );
 }

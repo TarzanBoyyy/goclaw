@@ -1,110 +1,70 @@
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { useHttp } from '@/hooks/use-ws';
-import { toast } from '@/stores/use-toast-store';
-import { engineeringApi } from '@/api/engineering';
-import type { EngineeringSubtask } from '@/types/engineering';
+import { useState } from 'react'
 
 interface EngineeringGateButtonsProps {
-  taskId: string;
-  workflowStatus?: string;
-  subtasks?: EngineeringSubtask[];
-  onSuccess?: () => void;
+  taskId: string
+  workflowStatus?: string
+  onSuccess?: () => void
 }
 
-// Maps workflowStatus → gate config
-const GATE_CONFIG: Record<string, {
-  label: string;
-  description: string;
-  targetSubtaskType: string;
-  successKey: string;
-  requiresConfirm?: boolean;
-  confirmKey?: string;
-}> = {
-  WAITING_PM_ANALYSIS: { label: 'Approve PM Scope', description: 'Mark PM analysis complete and advance to architecture', targetSubtaskType: 'pm_analysis', successKey: 'gate.successPM' },
-  PM_REVIEW:           { label: 'Approve PM Scope', description: 'Mark PM analysis complete and advance to architecture', targetSubtaskType: 'pm_analysis', successKey: 'gate.successPM' },
-  ARCHITECTURE_PLANNING: { label: 'Approve Architecture', description: 'Mark architecture complete and advance to implementation', targetSubtaskType: 'architecture', successKey: 'gate.successArchitecture' },
-  ARCHITECTURE_READY:  { label: 'Approve Architecture', description: 'Mark architecture complete and advance to implementation', targetSubtaskType: 'architecture', successKey: 'gate.successArchitecture' },
-  IN_DEV:              { label: 'Move to Review', description: 'Mark implementation complete and move to code review', targetSubtaskType: 'implementation', successKey: 'gate.successReview' },
-  IN_REVIEW:           { label: 'Approve Review', description: 'Approve the code review and advance to QA', targetSubtaskType: 'code_review', successKey: 'gate.successReview' },
-  READY_TO_MERGE:      { label: 'Pass QA', description: 'Mark QA complete and advance to deployment', targetSubtaskType: 'qa_testing', successKey: 'gate.successQA', requiresConfirm: true, confirmKey: 'gate.confirmQA' },
-  MERGED:              { label: 'Pass QA', description: 'Mark QA complete and advance to deployment', targetSubtaskType: 'qa_testing', successKey: 'gate.successQA', requiresConfirm: true, confirmKey: 'gate.confirmQA' },
-  DEPLOYED:            { label: 'Mark Deploy Complete', description: 'Mark deployment complete and close the task', targetSubtaskType: 'deploy', successKey: 'gate.successDeploy', requiresConfirm: true, confirmKey: 'gate.confirmDeploy' },
-};
+const GATE_ACTIONS: Record<string, { label: string; gate: string; description: string }> = {
+  WAITING_PM_ANALYSIS: { label: 'Approve PM Scope', gate: 'approve-pm-scope', description: 'Mark PM analysis complete and advance to architecture' },
+  PM_REVIEW: { label: 'Approve PM Scope', gate: 'approve-pm-scope', description: 'Mark PM analysis complete and advance to architecture' },
+  ARCHITECTURE_PLANNING: { label: 'Approve Architecture', gate: 'approve-architecture', description: 'Mark architecture complete and advance to implementation' },
+  ARCHITECTURE_READY: { label: 'Approve Architecture', gate: 'approve-architecture', description: 'Mark architecture complete and advance to implementation' },
+  IN_DEV: { label: 'Move to Review', gate: 'move-to-review', description: 'Mark implementation complete and move to code review' },
+  IN_REVIEW: { label: 'Approve Review', gate: 'approve-review', description: 'Approve the code review and advance to QA' },
+  READY_TO_MERGE: { label: 'Pass QA', gate: 'pass-qa', description: 'Mark QA complete and advance to deployment' },
+  MERGED: { label: 'Pass QA', gate: 'pass-qa', description: 'Mark QA complete and advance to deployment' },
+  DEPLOYED: { label: 'Mark Deploy Complete', gate: 'mark-deploy-complete', description: 'Mark deployment complete and close the task' },
+}
 
-export function EngineeringGateButtons({ taskId, workflowStatus, subtasks = [], onSuccess }: EngineeringGateButtonsProps) {
-  const { t } = useTranslation('engineering');
-  const http = useHttp();
-  const [loading, setLoading] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+export function EngineeringGateButtons({ taskId, workflowStatus, onSuccess }: EngineeringGateButtonsProps) {
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  if (!workflowStatus) return null;
-  const config = GATE_CONFIG[workflowStatus];
-  if (!config) return null;
+  if (!workflowStatus) return null
+  const action = GATE_ACTIONS[workflowStatus]
+  if (!action) return null
 
-  // Resolve subtask ID by matching subtask_type
-  const targetSubtask = subtasks.find(
-    (s) => s.subtaskType === config.targetSubtaskType &&
-           s.status !== 'COMPLETED' && s.status !== 'CANCELLED',
-  );
-  if (!targetSubtask) return null;
-
-  const fireGate = async () => {
-    setLoading(true);
+  const handleGate = async () => {
+    setLoading(true)
+    setError(null)
     try {
-      await engineeringApi.changeStatus(http, taskId, targetSubtask.id, 'COMPLETED');
-      toast.success(t(config.successKey, { defaultValue: config.label + ' successful' }));
-      onSuccess?.();
+      const res = await fetch(`/v1/tasks/${taskId}/engineering/gates/${action.gate}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body.message ?? `Gate action failed (${res.status})`)
+      }
+      onSuccess?.()
     } catch (e) {
-      toast.error(
-        t('page.loadError', { defaultValue: 'Gate action failed' }),
-        e instanceof Error ? e.message : undefined,
-      );
+      setError(e instanceof Error ? e.message : 'Unknown error')
     } finally {
-      setLoading(false);
-      setConfirmOpen(false);
+      setLoading(false)
     }
-  };
-
-  const handleClick = () => {
-    if (config.requiresConfirm) {
-      setConfirmOpen(true);
-    } else {
-      void fireGate();
-    }
-  };
+  }
 
   return (
-    <>
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <Button
-            onClick={handleClick}
-            disabled={loading}
-            size="sm"
-            className="gap-1.5"
-          >
-            {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {config.label}
-          </Button>
-          <p className="text-xs text-muted-foreground">{config.description}</p>
-        </div>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        <button
+          onClick={handleGate}
+          disabled={loading}
+          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+        >
+          {loading && (
+            <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+          )}
+          {action.label}
+        </button>
+        <p className="text-xs text-muted-foreground">{action.description}</p>
       </div>
-
-      {config.requiresConfirm && (
-        <ConfirmDialog
-          open={confirmOpen}
-          onOpenChange={setConfirmOpen}
-          title={t('gate.confirmTitle', { defaultValue: 'Confirm gate action' })}
-          description={t(config.confirmKey ?? 'gate.confirmTitle', { defaultValue: config.description })}
-          confirmLabel={t('gate.confirmProceed', { defaultValue: 'Proceed' })}
-          onConfirm={() => void fireGate()}
-          loading={loading}
-        />
-      )}
-    </>
-  );
+      {error && <p className="rounded bg-red-50 px-3 py-2 text-xs text-red-600">{error}</p>}
+    </div>
+  )
 }

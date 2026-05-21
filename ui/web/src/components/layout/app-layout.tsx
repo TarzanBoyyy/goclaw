@@ -63,7 +63,7 @@ export function AppLayout() {
       ) : (
         <Sidebar collapsed={sidebarCollapsed} />
       )}
-      <div className="flex flex-1 flex-col md:overflow-hidden">
+      <div className="flex flex-1 flex-col overflow-hidden">
         <Topbar settingsOpen={settingsOpen} onSettingsOpenChange={setSettingsOpen} />
         <BackgroundErrorBanner settingsOpen={settingsOpen} onOpenSettings={() => setSettingsOpen(true)} />
         {!connected && (
