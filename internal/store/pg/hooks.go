@@ -430,6 +430,78 @@ func (s *PGHookStore) ResolveForEvent(ctx context.Context, event hooks.Event) ([
 	return result, nil
 }
 
+// ─── ListExecutions ──────────────────────────────────────────────────────────
+
+func (s *PGHookStore) ListExecutions(ctx context.Context, hookID uuid.UUID, limit int, cursor string) ([]hooks.HookExecution, string, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+
+	var rows *sql.Rows
+	var err error
+	if cursor == "" {
+		rows, err = s.db.QueryContext(ctx, `
+			SELECT id, hook_id, session_id, event, input_hash, decision,
+			       duration_ms, retry, dedup_key, error, created_at
+			FROM hook_executions
+			WHERE hook_id = $1
+			ORDER BY created_at DESC
+			LIMIT $2`, hookID, limit+1)
+	} else {
+		rows, err = s.db.QueryContext(ctx, `
+			SELECT id, hook_id, session_id, event, input_hash, decision,
+			       duration_ms, retry, dedup_key, error, created_at
+			FROM hook_executions
+			WHERE hook_id = $1 AND created_at < $2
+			ORDER BY created_at DESC
+			LIMIT $3`, hookID, cursor, limit+1)
+	}
+	if err != nil {
+		return nil, "", fmt.Errorf("list executions: %w", err)
+	}
+	defer rows.Close()
+
+	var result []hooks.HookExecution
+	for rows.Next() {
+		var e hooks.HookExecution
+		var hid, sid, inputHash, dedupKey, errStr *string
+		if err := rows.Scan(
+			&e.ID, &hid, &sid, &e.Event, &inputHash, &e.Decision,
+			&e.DurationMS, &e.Retry, &dedupKey, &errStr, &e.CreatedAt,
+		); err != nil {
+			return nil, "", fmt.Errorf("scan execution: %w", err)
+		}
+		if hid != nil {
+			if id, err := uuid.Parse(*hid); err == nil {
+				e.HookID = &id
+			}
+		}
+		if sid != nil {
+			e.SessionID = *sid
+		}
+		if inputHash != nil {
+			e.InputHash = *inputHash
+		}
+		if dedupKey != nil {
+			e.DedupKey = *dedupKey
+		}
+		if errStr != nil {
+			e.Error = *errStr
+		}
+		result = append(result, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, "", fmt.Errorf("list executions rows: %w", err)
+	}
+
+	var nextCursor string
+	if len(result) > limit {
+		nextCursor = result[limit].CreatedAt.UTC().Format(time.RFC3339Nano)
+		result = result[:limit]
+	}
+	return result, nextCursor, nil
+}
+
 // ─── WriteExecution ──────────────────────────────────────────────────────────
 
 func (s *PGHookStore) WriteExecution(ctx context.Context, exec hooks.HookExecution) error {

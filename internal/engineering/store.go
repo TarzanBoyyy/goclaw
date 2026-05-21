@@ -56,6 +56,10 @@ type Store interface {
 	UpsertGithubEnrichment(ctx context.Context, e *st.GithubEnrichmentRow) error
 	ListStaleEnrichments(ctx context.Context, limit int) ([]st.GithubEnrichmentRow, error)
 
+	// ListStaleDriveDocs returns Drive doc bindings whose last_synced_at is older
+	// than 5 minutes and whose parent task is active (in_progress or in_review).
+	ListStaleDriveDocs(ctx context.Context, limit int) ([]DriveDocRow, error)
+
 	// --- Activity ---
 
 	CreateActivity(ctx context.Context, a *EngineeringActivity) error

@@ -67,6 +67,15 @@ func (r *Refresher) tick(ctx context.Context) {
 			continue
 		}
 
+		// Backoff: skip rows with ≥3 consecutive failures unless enriched_at is
+		// older than 1 hour (hourly retry after persistent failures).
+		if row.ConsecutiveFailures >= 3 {
+			hourAgo := time.Now().Add(-1 * time.Hour)
+			if row.EnrichedAt != nil && row.EnrichedAt.After(hourAgo) {
+				continue
+			}
+		}
+
 		wg.Add(1)
 		sem <- struct{}{}
 		go func(row st.GithubEnrichmentRow) {
@@ -76,35 +85,38 @@ func (r *Refresher) tick(ctx context.Context) {
 			client, err := r.clientFactory(row.TenantID)
 			if err != nil {
 				slog.Warn("github refresher: create client", "tenantID", row.TenantID, "error", err)
+				r.recordFailure(ctx, row)
 				return
 			}
 
 			enriched, err := EnrichRepoLink(ctx, client, row.RepoLinkID, *row.PullRequestURL)
 			if err != nil {
 				slog.Warn("github refresher: enrich", "repoLinkID", row.RepoLinkID, "error", err)
+				r.recordFailure(ctx, row)
 				return
 			}
 
 			updated := &st.GithubEnrichmentRow{
-				ID:             row.ID,
-				RepoLinkID:     row.RepoLinkID,
-				TenantID:       row.TenantID,
-				ParentTaskID:   row.ParentTaskID,
-				LinkType:       row.LinkType,
-				PullRequestURL: row.PullRequestURL,
-				PRState:        enriched.PRState,
-				PRTitle:        enriched.PRTitle,
-				PRAuthor:       enriched.PRAuthor,
-				CommitsAhead:   row.CommitsAhead,
-				CommitsBehind:  row.CommitsBehind,
-				Additions:      enriched.Additions,
-				Deletions:      enriched.Deletions,
-				ChangedFiles:   enriched.ChangedFiles,
-				CIURL:          enriched.CIURL,
-				MergedAt:       enriched.MergedAt,
-				ClosedAt:       enriched.ClosedAt,
-				EnrichedAt:     enriched.EnrichedAt,
-				Raw:            enriched.Raw,
+				ID:                 row.ID,
+				RepoLinkID:         row.RepoLinkID,
+				TenantID:           row.TenantID,
+				ParentTaskID:       row.ParentTaskID,
+				LinkType:           row.LinkType,
+				PullRequestURL:     row.PullRequestURL,
+				PRState:            enriched.PRState,
+				PRTitle:            enriched.PRTitle,
+				PRAuthor:           enriched.PRAuthor,
+				CommitsAhead:       row.CommitsAhead,
+				CommitsBehind:      row.CommitsBehind,
+				Additions:          enriched.Additions,
+				Deletions:          enriched.Deletions,
+				ChangedFiles:       enriched.ChangedFiles,
+				CIURL:              enriched.CIURL,
+				MergedAt:           enriched.MergedAt,
+				ClosedAt:           enriched.ClosedAt,
+				EnrichedAt:         enriched.EnrichedAt,
+				Raw:                enriched.Raw,
+				ConsecutiveFailures: 0, // reset on success
 			}
 			if enriched.ReviewState != nil {
 				v := string(*enriched.ReviewState)
@@ -122,4 +134,12 @@ func (r *Refresher) tick(ctx context.Context) {
 	}
 
 	wg.Wait()
+}
+
+// recordFailure increments ConsecutiveFailures for a row after an enrichment error.
+func (r *Refresher) recordFailure(ctx context.Context, row st.GithubEnrichmentRow) {
+	row.ConsecutiveFailures++
+	if err := r.engStore.UpsertGithubEnrichment(ctx, &row); err != nil {
+		slog.Warn("github refresher: record failure", "error", err)
+	}
 }

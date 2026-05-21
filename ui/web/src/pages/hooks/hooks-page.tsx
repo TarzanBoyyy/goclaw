@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Webhook, Plus, RefreshCw, ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/shared/page-header";
@@ -172,9 +173,9 @@ export function HooksPage() {
       return (
         <div className="p-6">
           <Button variant="ghost" size="sm" onClick={() => navigate("/hooks")} className="gap-1 mb-4">
-            <ArrowLeft className="h-3.5 w-3.5" /> Back
+            <ArrowLeft className="h-3.5 w-3.5" /> {tc("back") ?? "Back"}
           </Button>
-          <p className="text-sm text-muted-foreground">Hook not found.</p>
+          <p className="text-sm text-muted-foreground">{t("notFound")}</p>
         </div>
       );
     }
@@ -233,7 +234,7 @@ export function HooksPage() {
             open
             onOpenChange={() => setDeleteTarget(null)}
             title={t("actions.delete")}
-            description={`Delete hook for "${deleteTarget.event}"? This cannot be undone.`}
+          description={t("actions.deleteConfirm", { event: deleteTarget.event, defaultValue: `Delete hook for "{{event}}"? This cannot be undone.` })}
             confirmLabel={t("actions.delete")}
             variant="destructive"
             onConfirm={async () => {
@@ -256,7 +257,7 @@ export function HooksPage() {
         actions={
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={spinning} className="gap-1">
-              <RefreshCw className={"h-3.5 w-3.5" + (spinning ? " animate-spin" : "")} />
+              <RefreshCw className={cn("h-3.5 w-3.5", spinning && "animate-spin")} />
               {tc("refresh") ?? "Refresh"}
             </Button>
             <Button size="sm" onClick={() => setShowCreate(true)} className="gap-1">
@@ -345,7 +346,7 @@ export function HooksPage() {
           open
           onOpenChange={() => setDeleteTarget(null)}
           title={t("actions.delete")}
-          description={`Delete hook for "${deleteTarget.event}"? This cannot be undone.`}
+          description={t("actions.deleteConfirm", { event: deleteTarget.event, defaultValue: `Delete hook for "{{event}}"? This cannot be undone.` })}
           confirmLabel={t("actions.delete")}
           variant="destructive"
           onConfirm={async () => {
@@ -358,7 +359,7 @@ export function HooksPage() {
       {/* Test dialog — centered modal with 2-col input/result layout. */}
       {testTarget && (
         <Dialog open onOpenChange={(o) => { if (!o) setTestTarget(null); }}>
-          <DialogContent className="max-h-[90vh] flex flex-col max-sm:inset-0 max-sm:rounded-none sm:max-w-5xl lg:max-w-6xl">
+          <DialogContent className="flex flex-col max-sm:h-dvh max-sm:max-h-none max-sm:inset-0 max-sm:rounded-none sm:max-h-[90vh] sm:max-w-5xl lg:max-w-6xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-base">
                 {t("test.title")}

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import { useWsEvent } from "@/hooks/use-ws-event";
 import { Events } from "@/api/protocol";
 import type { ChatMessage, ActiveTeamTask } from "@/types/chat";
@@ -11,6 +11,8 @@ export function useChatTeamTasks(
   addMessage: (msg: ChatMessage) => void,
 ) {
   const [teamTasks, setTeamTasks] = useState<ActiveTeamTask[]>([]);
+  const [allTasks, setAllTasks] = useState<ActiveTeamTask[]>([]);
+  const teamIdRef = useRef<string | undefined>(undefined);
 
   // Team task event handler (curried by event name)
   const handleTeamTaskEvent = useCallback(
@@ -33,6 +35,54 @@ export function useChatTeamTasks(
       // Only process team task events from WS channel
       if (event.channel && event.channel !== "ws") return;
 
+      // Track teamId from first event
+      if (event.team_id && !teamIdRef.current) {
+        teamIdRef.current = event.team_id;
+      }
+
+      setAllTasks((prev) => {
+        const existing = prev.find((t) => t.taskId === event.task_id);
+        if (eventName === "team.task.dispatched" || eventName === "team.task.assigned") {
+          if (existing) {
+            return prev.map((t) =>
+              t.taskId === event.task_id
+                ? { ...t, status: event.status ?? "in_progress", ownerAgentKey: event.owner_agent_key, ownerDisplayName: event.owner_display_name }
+                : t,
+            );
+          }
+          return [...prev, {
+            taskId: event.task_id ?? "",
+            taskNumber: event.task_number ?? 0,
+            subject: event.subject ?? "",
+            status: event.status ?? "in_progress",
+            teamId: event.team_id,
+            ownerAgentKey: event.owner_agent_key,
+            ownerDisplayName: event.owner_display_name,
+          }];
+        }
+        if (eventName === "team.task.completed" || eventName === "team.task.failed" || eventName === "team.task.cancelled") {
+          return prev.map((t) =>
+            t.taskId === event.task_id ? { ...t, status: eventName === "team.task.completed" ? "completed" : eventName === "team.task.failed" ? "failed" : "cancelled" } : t,
+          );
+        }
+        if (eventName === "team.task.progress" && existing) {
+          return prev.map((t) =>
+            t.taskId === event.task_id ? { ...t, progressPercent: event.progress_percent, progressStep: event.progress_step } : t,
+          );
+        }
+        if (eventName === "team.task.commented" && existing) {
+          return prev.map((t) =>
+            t.taskId === event.task_id ? { ...t, commentCount: (t.commentCount ?? 0) + 1 } : t,
+          );
+        }
+        if (eventName === "team.task.attachment_added" && existing) {
+          return prev.map((t) =>
+            t.taskId === event.task_id ? { ...t, attachmentCount: (t.attachmentCount ?? 0) + 1 } : t,
+          );
+        }
+        return prev;
+      });
+
       setTeamTasks((prev) => {
         const existing = prev.find((t) => t.taskId === event.task_id);
 
@@ -51,6 +101,7 @@ export function useChatTeamTasks(
               taskNumber: event.task_number ?? 0,
               subject: event.subject ?? "",
               status: event.status ?? "in_progress",
+              teamId: event.team_id,
               ownerAgentKey: event.owner_agent_key,
               ownerDisplayName: event.owner_display_name,
             },
@@ -130,5 +181,5 @@ export function useChatTeamTasks(
   useWsEvent(Events.TEAM_TASK_COMMENTED, onTaskCommented);
   useWsEvent(Events.TEAM_TASK_ATTACHMENT_ADDED, onTaskAttached);
 
-  return { teamTasks, setTeamTasks };
+  return { teamTasks, setTeamTasks, allTasks, teamId: teamIdRef.current };
 }

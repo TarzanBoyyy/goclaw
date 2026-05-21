@@ -394,16 +394,37 @@ func (m *HookMethods) handleTest(ctx context.Context, client *gateway.Client, re
 }
 
 func (m *HookMethods) handleHistory(ctx context.Context, client *gateway.Client, req *protocol.RequestFrame) {
-	// Phase 3 MVP stub — history reads are backed by hook_executions. Since
-	// HookStore doesn't yet expose a paginated read API, we return an empty
-	// list and a note so the UI can render a "not yet available" state while
-	// Phase 4 wires the paginated reader.
+	var params struct {
+		HookID string `json:"hookId"`
+		Limit  int    `json:"limit"`
+		Cursor string `json:"cursor"`
+	}
+	if err := json.Unmarshal(req.Params, &params); err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, "invalid params"))
+		return
+	}
+	hookID, err := uuid.Parse(params.HookID)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInvalidRequest, "invalid hookId"))
+		return
+	}
+	limit := params.Limit
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+
+	executions, nextCursor, err := m.store.ListExecutions(ctx, hookID, limit, params.Cursor)
+	if err != nil {
+		client.SendResponse(protocol.NewErrorResponse(req.ID, protocol.ErrInternal, "failed to list executions"))
+		return
+	}
+	if executions == nil {
+		executions = []hooks.HookExecution{}
+	}
 	client.SendResponse(protocol.NewOKResponse(req.ID, map[string]any{
-		"executions": []any{},
-		"nextCursor": "",
-		"note":       "history pagination lands in phase 4",
+		"executions": executions,
+		"nextCursor": nextCursor,
 	}))
-	_ = ctx // reserved for future reader
 }
 
 // ── param helpers ─────────────────────────────────────────────────────────

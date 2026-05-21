@@ -288,7 +288,7 @@ function ProviderTypeSelect({ value, hasClaudeCLI, alreadyAddedLabel, providerTy
     <div className="space-y-2">
       <Label>{providerTypeLabel}</Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger>
+        <SelectTrigger className="text-base md:text-sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

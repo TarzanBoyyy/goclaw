@@ -25,10 +25,14 @@
     "modalBuiltinBody": "Hook dựng sẵn như PII Redactor chạy script sandbox với quyền cao: có thể viết lại đầu vào người dùng (rawInput) và tham số tool trước khi agent nhìn thấy. Script do người dùng tạo không được phép — bảo vệ ở tầng dispatcher.",
     "modalClose": "Đã hiểu"
   },
+  "notFound": "Không tìm thấy hook.",
+  "agentCount_one": "{{count}} agent",
+  "agentCount_other": "{{count}} agent",
   "actions": {
     "create": "Tạo hook",
     "edit": "Sửa",
     "delete": "Xóa",
+    "deleteConfirm": "Xóa hook cho sự kiện \"{{event}}\"? Thao tác này không thể hoàn tác.",
     "test": "Kiểm tra",
     "toggle": "Bật/Tắt"
   },
@@ -118,7 +122,6 @@
   "history": {
     "title": "Lịch sử thực thi",
     "empty": "Chưa có lần thực thi nào",
-    "phaseFourNote": "Phân trang lịch sử sẽ có trong phase 4",
     "decision": "Quyết định",
     "duration": "Thời gian",
     "error": "Lỗi",

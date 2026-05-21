@@ -2,7 +2,7 @@ VERSION ?= $(shell git describe --tags --abbrev=0 --match "v[0-9]*" 2>/dev/null 
 LDFLAGS  = -s -w -X github.com/nextlevelbuilder/goclaw/cmd.Version=$(VERSION)
 BINARY   = goclaw
 
-.PHONY: build build-full build-tui run clean version up up-build down logs reset test vet check-web check-engineering dev dev-engineering migrate setup setup-engineering ci ci-engineering desktop-dev desktop-build desktop-dmg test-hooks test-hooks-unit test-hooks-e2e test-hooks-chaos test-hooks-rbac test-hooks-tracing engineering-build engineering-up
+.PHONY: build build-full build-tui run clean version up up-build down logs reset test vet check-web check-engineering dev dev-engineering migrate setup setup-engineering ci ci-engineering desktop-dev desktop-build desktop-dmg test-hooks test-hooks-unit test-hooks-e2e test-hooks-chaos test-hooks-rbac test-hooks-tracing engineering-build engineering-up seed-dummy
 
 # Build backend only (API-only, no embedded web UI)
 build:
@@ -76,6 +76,7 @@ up-build: version-file check-engineering
 	GOCLAW_VERSION=$(VERSION) $(COMPOSE) build --pull
 	GOCLAW_VERSION=$(VERSION) $(COMPOSE) up -d
 	$(UPGRADE) run --rm upgrade
+	$(MAKE) seed-dummy
 
 down:
 	$(COMPOSE) down
@@ -147,6 +148,20 @@ dev-engineering:
 
 migrate:
 	$(COMPOSE) run --rm goclaw migrate up
+
+# Load dummy seed data into the local database.
+# Only runs when GOCLAW_SEED_DUMMY_DATA=true in .env.
+# Safe to re-run (idempotent). Never use in production.
+seed-dummy:
+	@if [ "$$(grep -E '^GOCLAW_SEED_DUMMY_DATA=true' .env 2>/dev/null)" ]; then \
+		echo "🌱 Seeding dummy data (GOCLAW_SEED_DUMMY_DATA=true)..."; \
+		docker compose -f docker-compose.yml -f docker-compose.postgres.yml \
+			exec -T postgres psql -U $${POSTGRES_USER:-goclaw} -d $${POSTGRES_DB:-goclaw} \
+			< scripts/seed-dummy-data.sql; \
+		echo "✅ Dummy seed complete."; \
+	else \
+		echo "⏭️  Skipping dummy seed (GOCLAW_SEED_DUMMY_DATA is not true in .env)."; \
+	fi
 
 setup:
 	go mod download

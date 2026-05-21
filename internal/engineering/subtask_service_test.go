@@ -159,6 +159,9 @@ func (s *stubStore) UpsertGithubEnrichment(_ context.Context, _ *st.GithubEnrich
 func (s *stubStore) ListStaleEnrichments(_ context.Context, _ int) ([]st.GithubEnrichmentRow, error) {
 	return nil, nil
 }
+func (s *stubStore) ListStaleDriveDocs(_ context.Context, _ int) ([]DriveDocRow, error) {
+	return nil, nil
+}
 func (s *stubStore) CreateComment(_ context.Context, c *EngineeringComment) error {
 	s.comments = append(s.comments, *c)
 	return nil

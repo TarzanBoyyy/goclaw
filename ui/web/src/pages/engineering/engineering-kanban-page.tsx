@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
-import { CalendarClock, CircleDashed, ListTodo } from "lucide-react";
+import { CalendarClock, CircleDashed, ListTodo, Workflow } from "lucide-react";
 import { engineeringApi } from "@/api/engineering";
 import { useHttp } from "@/hooks/use-ws";
 import { useWsEvent } from "@/hooks/use-ws-event";
 import { toast } from "@/stores/use-toast-store";
 import { formatRelativeTime } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
 import type {
   EngineeringActivity,
   EngineeringBoardResult,
@@ -47,6 +51,9 @@ export function EngineeringKanbanPage() {
   const [activity, setActivity] = useState<EngineeringActivity[]>([]);
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [loadingRail, setLoadingRail] = useState(false);
+  const [initOpen, setInitOpen] = useState(false);
+  const [initTemplate, setInitTemplate] = useState("fullstack");
+  const [initLoading, setInitLoading] = useState(false);
 
   useEffect(() => {
     setFilter((prev) => ({ ...prev, teamId: params.teamId || undefined }));
@@ -110,6 +117,20 @@ export function EngineeringKanbanPage() {
     }
   }, [loadBoard, taskId]));
 
+  const handleInitWorkflow = useCallback(async () => {
+    if (!taskId) return;
+    setInitLoading(true);
+    try {
+      await engineeringApi.initEngineering(http, taskId);
+      setInitOpen(false);
+      void loadBoard();
+    } catch (err) {
+      toast.error(t("page.loadError", { defaultValue: "Failed to initialize workflow" }), err instanceof Error ? err.message : undefined);
+    } finally {
+      setInitLoading(false);
+    }
+  }, [http, taskId, loadBoard, t]);
+
   const inProgress = useMemo(
     () => board.subtasks.filter((subtask) => subtask.status === "IN_PROGRESS").slice(0, 10),
     [board.subtasks],
@@ -124,22 +145,43 @@ export function EngineeringKanbanPage() {
   const progressRing = ringDash(effectiveProgressPercent);
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden">
+    <div className="flex flex-col md:h-full md:min-h-0 md:overflow-hidden">
       <div className="border-b px-4 py-3 safe-top safe-left safe-right">
         <EngineeringBoardToolbar filter={filter} onChange={setFilter} />
       </div>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <div className="min-w-0 flex-1 overflow-hidden p-4">
+      <div className="flex flex-1 md:min-h-0 md:overflow-hidden">
+        <div className="min-w-0 flex-1 p-4 md:overflow-hidden">
           <div className="flex h-full min-h-0 flex-col gap-3">
             <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
               <span>{loadingBoard ? t("loadingBoard", { defaultValue: "Loading board..." }) : t("boardCount", { defaultValue: "{{count}} subtasks", count: board.count })}</span>
-              {taskId && <span>{taskId}</span>}
+              {taskId && <span className="font-mono text-xs">{taskId}</span>}
             </div>
-            <EngineeringKanbanBoard
-              subtasks={board.subtasks}
-              onStatusChange={handleStatusChange}
-            />
+            {!loadingBoard && board.subtasks.length === 0 && taskId ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
+                <Workflow className="h-10 w-10 text-muted-foreground/40" />
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">{t("emptyBoard", { defaultValue: "No subtasks yet" })}</p>
+                  <p className="text-xs text-muted-foreground">{t("emptyBoardHint", { defaultValue: "Initialize the engineering workflow to create subtasks for this task." })}</p>
+                </div>
+                <Button size="sm" onClick={() => setInitOpen(true)} className="gap-1.5">
+                  <Workflow className="h-3.5 w-3.5" />
+                  {t("initWorkflow", { defaultValue: "Initialize workflow" })}
+                </Button>
+              </div>
+            ) : !loadingBoard && board.subtasks.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
+                <p className="text-sm text-muted-foreground">{t("emptyBoardFilter", { defaultValue: "No subtasks match this filter" })}</p>
+                <Button size="sm" variant="outline" onClick={() => setFilter({})}>
+                  {t("clearFilters", { defaultValue: "Clear filters" })}
+                </Button>
+              </div>
+            ) : (
+              <EngineeringKanbanBoard
+                subtasks={board.subtasks}
+                onStatusChange={handleStatusChange}
+              />
+            )}
           </div>
         </div>
 
@@ -211,6 +253,46 @@ export function EngineeringKanbanPage() {
           </section>
         </aside>
       </div>
+
+      {/* Init workflow dialog */}
+      <Dialog open={initOpen} onOpenChange={setInitOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("init.title", { defaultValue: "Initialize Engineering Workflow" })}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">{t("init.description", { defaultValue: "Choose a workflow template to create the default subtasks for this task." })}</p>
+          <div className="space-y-2">
+            {[
+              { value: "fullstack", labelKey: "init.templateFullstack", defaultLabel: "Fullstack — PM, Architecture, Backend, Frontend, Review, QA, Deploy" },
+              { value: "backend",   labelKey: "init.templateBackend",   defaultLabel: "Backend — PM, Architecture, Backend, Review, QA" },
+              { value: "frontend",  labelKey: "init.templateFrontend",  defaultLabel: "Frontend — PM, Architecture, Frontend, Review, QA" },
+              { value: "general",   labelKey: "init.templateGeneral",   defaultLabel: "General — PM, Implementation, Review" },
+            ].map((tpl) => (
+              <button
+                key={tpl.value}
+                type="button"
+                onClick={() => setInitTemplate(tpl.value)}
+                className={`w-full rounded-lg border px-3 py-2.5 text-left text-sm transition-colors ${
+                  initTemplate === tpl.value
+                    ? "border-primary bg-primary/5 text-foreground"
+                    : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                }`}
+              >
+                {t(tpl.labelKey, { defaultValue: tpl.defaultLabel })}
+              </button>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setInitOpen(false)}>
+              {t("init.cancel", { defaultValue: "Cancel" })}
+            </Button>
+            <Button onClick={() => void handleInitWorkflow()} disabled={initLoading} className="gap-1.5">
+              {initLoading && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+              {t("init.confirm", { defaultValue: "Initialize" })}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

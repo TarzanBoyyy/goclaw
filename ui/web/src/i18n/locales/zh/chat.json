@@ -30,5 +30,27 @@
     "title": "选择Agent",
     "description": "选择Agent开始对话"
   },
-  "imageGenDownloadName": "generated-{{timestamp}}.png"
+  "imageGenDownloadName": "generated-{{timestamp}}.png",
+  "tasks": {
+    "title": "任务",
+    "filterActive": "进行中",
+    "filterAll": "全部",
+    "noActive": "没有进行中的任务",
+    "noTasks": "没有任务",
+    "openInBoard": "在团队看板中查看",
+    "teamActive_one": "{{count}} 个任务进行中",
+    "teamActive_other": "{{count}} 个任务进行中",
+    "closePanel": "关闭任务面板",
+    "openPanel": "打开任务面板"
+  },
+  "activity": {
+    "thinking": "思考中…",
+    "tool_exec": "执行工具…",
+    "streaming": "回复中…",
+    "compacting": "压缩中…",
+    "retrying": "重试中…",
+    "leader_processing": "处理团队结果…",
+    "running": "运行中…",
+    "ready": "就绪"
+  }
 }

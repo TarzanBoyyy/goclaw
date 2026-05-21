@@ -25,10 +25,14 @@
     "modalBuiltinBody": "Built-in hooks like the PII Redactor run as sandboxed scripts with elevated privileges: they can rewrite user input (rawInput) and tool arguments before the agent sees them. User-created scripts cannot — this is enforced at the dispatcher level.",
     "modalClose": "Got it"
   },
+  "notFound": "Hook not found.",
+  "agentCount_one": "{{count}} agent",
+  "agentCount_other": "{{count}} agents",
   "actions": {
     "create": "Create hook",
     "edit": "Edit",
     "delete": "Delete",
+    "deleteConfirm": "Delete hook for \"{{event}}\"? This cannot be undone.",
     "test": "Test",
     "toggle": "Enable/Disable"
   },
@@ -118,7 +122,6 @@
   "history": {
     "title": "Execution history",
     "empty": "No executions yet",
-    "phaseFourNote": "History pagination lands in phase 4",
     "decision": "Decision",
     "duration": "Duration",
     "error": "Error",

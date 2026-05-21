@@ -69,6 +69,9 @@ func (f *fakeStore) SetHookAgents(context.Context, uuid.UUID, []uuid.UUID) error
 func (f *fakeStore) GetHookAgents(context.Context, uuid.UUID) ([]uuid.UUID, error) {
 	return nil, nil
 }
+func (f *fakeStore) ListExecutions(_ context.Context, _ uuid.UUID, _ int, _ string) ([]hooks.HookExecution, string, error) {
+	return nil, "", nil
+}
 func (f *fakeStore) snapshotExecs() []hooks.HookExecution {
 	f.mu.Lock()
 	defer f.mu.Unlock()

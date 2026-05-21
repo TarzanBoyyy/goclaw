@@ -64,7 +64,7 @@ export function HookListRow({ hook, onClick, onToggle, onEdit, onDelete, onTest 
           {hook.source === "builtin" && <SystemBadge />}
           {hook.scope === "agent" && hook.agent_ids && hook.agent_ids.length > 0 && (
             <Badge variant="outline" className="text-2xs px-1 py-0">
-              {hook.agent_ids.length} agent{hook.agent_ids.length > 1 ? "s" : ""}
+              {t("agentCount", { count: hook.agent_ids.length, defaultValue: "{{count}} agent" })}
             </Badge>
           )}
         </div>
@@ -90,6 +90,7 @@ export function HookListRow({ hook, onClick, onToggle, onEdit, onDelete, onTest 
           size="xs"
           className="text-muted-foreground hover:text-primary"
           onClick={onTest}
+          aria-label={t("actions.test")}
           title={t("actions.test")}
         >
           <FlaskConical className="h-3.5 w-3.5" />
@@ -99,6 +100,7 @@ export function HookListRow({ hook, onClick, onToggle, onEdit, onDelete, onTest 
           size="xs"
           className="text-muted-foreground hover:text-primary"
           onClick={onEdit}
+          aria-label={t("actions.edit")}
           title={t("actions.edit")}
         >
           <Pencil className="h-3.5 w-3.5" />
@@ -109,6 +111,7 @@ export function HookListRow({ hook, onClick, onToggle, onEdit, onDelete, onTest 
           className="text-muted-foreground hover:text-destructive disabled:opacity-40"
           onClick={onDelete}
           disabled={hook.source === "builtin"}
+          aria-label={hook.source === "builtin" ? t("form.builtinReadonly") : t("actions.delete")}
           title={hook.source === "builtin" ? t("form.builtinReadonly") : t("actions.delete")}
         >
           <Trash2 className="h-3.5 w-3.5" />

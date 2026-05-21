@@ -25,10 +25,14 @@
     "modalBuiltinBody": "内置 Hook（如 PII Redactor）以沙箱脚本运行并拥有提升的权限：可以在 Agent 看到之前改写用户输入（rawInput）和工具参数。用户创建的脚本无此权限 — 由调度器层面强制执行。",
     "modalClose": "知道了"
   },
+  "notFound": "未找到钩子。",
+  "agentCount_one": "{{count}} 个 Agent",
+  "agentCount_other": "{{count}} 个 Agent",
   "actions": {
     "create": "创建钩子",
     "edit": "编辑",
     "delete": "删除",
+    "deleteConfirm": "删除事件 \"{{event}}\" 的钩子？此操作无法撤销。",
     "test": "测试",
     "toggle": "启用/禁用"
   },
@@ -118,7 +122,6 @@
   "history": {
     "title": "执行历史",
     "empty": "暂无执行记录",
-    "phaseFourNote": "历史分页将在第 4 阶段实现",
     "decision": "决策",
     "duration": "耗时",
     "error": "错误",

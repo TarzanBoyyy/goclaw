@@ -1,0 +1,555 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GoClaw Engineering Workflow Extension</title>
+  <style>
+    :root {
+      --bg: oklch(9% 0.028 255);
+      --sidebar: oklch(7.5% 0.026 255);
+      --surface: oklch(13.5% 0.032 255);
+      --surface-2: oklch(16.5% 0.035 255);
+      --surface-3: oklch(20% 0.038 255);
+      --fg: oklch(94% 0.012 250);
+      --muted: oklch(68% 0.022 252);
+      --subtle: oklch(50% 0.026 252);
+      --border: oklch(25% 0.03 255);
+      --accent: oklch(61% 0.24 292);
+      --accent-2: oklch(70% 0.18 205);
+      --green: oklch(70% 0.18 148);
+      --yellow: oklch(80% 0.17 88);
+      --red: oklch(65% 0.22 28);
+      --blue: oklch(66% 0.18 250);
+      --orange: oklch(72% 0.17 58);
+      --gray: oklch(57% 0.02 252);
+      --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+      --radius: 12px;
+      --shadow: 0 18px 70px color-mix(in oklch, black 46%, transparent);
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      color: var(--fg);
+      background:
+        radial-gradient(circle at 64% -10%, color-mix(in oklch, var(--accent) 14%, transparent), transparent 34%),
+        linear-gradient(180deg, oklch(8% 0.033 255), var(--bg));
+      font-family: var(--font-body);
+      font-size: 13px;
+      line-height: 1.42;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3, h4, p { margin: 0; }
+    h1, h2, h3, h4 { letter-spacing: -0.01em; line-height: 1.15; }
+    .app { height: 100dvh; display: grid; grid-template-columns: 232px minmax(0, 1fr); background: color-mix(in oklch, var(--bg) 86%, black); }
+    .sidebar { height: 100dvh; padding: 16px 12px; border-right: 1px solid var(--border); background: linear-gradient(180deg, var(--sidebar), color-mix(in oklch, var(--sidebar) 88%, black)); display: grid; grid-template-rows: auto 1fr auto auto; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; }
+    .logo { width: 30px; height: 30px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--blue)); position: relative; box-shadow: 0 0 0 1px color-mix(in oklch, white 16%, transparent) inset; }
+    .logo:before { content: ""; position: absolute; inset: 7px 6px; background: var(--sidebar); clip-path: polygon(0 100%, 15% 0, 30% 100%, 43% 0, 58% 100%, 74% 0, 100% 100%); }
+    .brand strong { display: block; font-size: 18px; font-weight: 760; }
+    .brand span, .muted { color: var(--muted); }
+    .nav { display: grid; gap: 5px; align-content: start; }
+    .nav button, .btn, .tab, .mode-switch button {
+      min-height: 36px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 9px;
+      padding: 8px 10px;
+      transition: background .14s ease, border-color .14s ease, color .14s ease, transform .14s ease;
+    }
+    .nav button { width: 100%; }
+    .nav button:hover, .btn:hover, .tab:hover { color: var(--fg); border-color: color-mix(in oklch, var(--accent) 38%, var(--border)); }
+    .nav button.active, .tab.active, .mode-switch button.active { color: var(--fg); background: color-mix(in oklch, var(--accent) 22%, transparent); border-color: color-mix(in oklch, var(--accent) 50%, var(--border)); }
+    .ico { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; color: var(--muted); background: color-mix(in oklch, var(--surface-3) 80%, transparent); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 10px; }
+    .project-card { display: grid; gap: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: color-mix(in oklch, var(--surface) 74%, transparent); }
+    .collapse { border-top: 1px solid var(--border); padding: 14px 8px 0; color: var(--muted); }
+    .track { height: 7px; border-radius: 999px; overflow: hidden; background: color-mix(in oklch, var(--fg) 9%, transparent); }
+    .fill { height: 100%; width: var(--value, 64%); background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: inherit; }
+    .main-shell { min-width: 0; height: 100dvh; display: grid; grid-template-rows: 68px minmax(0, 1fr); }
+    .topbar { display: grid; grid-template-columns: minmax(280px, 610px) auto auto; align-items: center; gap: 16px; padding: 12px 18px; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--surface) 58%, transparent); backdrop-filter: blur(18px); }
+    .search { position: relative; }
+    .search input, input, select, textarea {
+      width: 100%;
+      min-height: 40px;
+      color: var(--fg);
+      background: color-mix(in oklch, var(--bg) 68%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      outline: none;
+      font-size: 13px;
+    }
+    .search input:focus, select:focus, textarea:focus { border-color: color-mix(in oklch, var(--accent) 70%, var(--border)); }
+    .mode-switch { justify-self: center; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 11px; background: color-mix(in oklch, var(--bg) 58%, transparent); }
+    .mode-switch button { min-height: 34px; padding: 7px 12px; }
+    .top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .avatar, .mini-avatar { border-radius: 50%; display: inline-grid; place-items: center; flex: 0 0 auto; background: color-mix(in oklch, var(--accent) 30%, var(--surface-3)); color: var(--fg); font-weight: 700; }
+    .avatar { width: 30px; height: 30px; font-size: 11px; }
+    .mini-avatar { width: 22px; height: 22px; font-size: 9px; }
+    .user { display: flex; align-items: center; gap: 9px; min-width: 170px; }
+    .user strong { display: block; font-size: 13px; }
+    .user span { display: block; font-size: 11px; color: var(--muted); }
+    .content { min-height: 0; overflow: hidden; }
+    .screen { display: none; height: 100%; min-height: 0; }
+    .screen.active { display: grid; }
+    .board-screen { grid-template-columns: minmax(0, 1fr) 304px; }
+    .screen-main { min-width: 0; min-height: 0; overflow: auto; padding: 18px; }
+    .board-main { overflow: hidden; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; }
+    .right-rail { min-width: 0; overflow: auto; border-left: 1px solid var(--border); background: color-mix(in oklch, var(--surface) 68%, black); padding: 14px; display: grid; align-content: start; gap: 12px; }
+    .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+    .crumbs { color: var(--muted); display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .title h1 { font-size: 26px; font-weight: 760; }
+    .title p { margin-top: 6px; color: var(--muted); }
+    .filters, .tabs, .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .filters { padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in oklch, var(--surface) 70%, transparent); }
+    .filters select { width: auto; min-width: 138px; min-height: 36px; color: var(--muted); }
+    .btn { background: color-mix(in oklch, var(--surface-2) 70%, transparent); border-color: var(--border); color: var(--fg); justify-content: center; white-space: nowrap; }
+    .btn.primary { color: white; background: var(--accent); border-color: color-mix(in oklch, var(--accent) 86%, white); }
+    .btn.danger { color: var(--red); border-color: color-mix(in oklch, var(--red) 42%, var(--border)); }
+    .btn.ok { color: var(--green); border-color: color-mix(in oklch, var(--green) 42%, var(--border)); }
+    .btn.icon { width: 36px; padding: 0; }
+    .panel { border: 1px solid var(--border); border-radius: var(--radius); background: linear-gradient(180deg, color-mix(in oklch, var(--surface-2) 74%, transparent), color-mix(in oklch, var(--surface) 85%, transparent)); box-shadow: 0 1px 0 color-mix(in oklch, white 5%, transparent) inset; overflow: hidden; }
+    .panel-head { min-height: 48px; padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .panel-head h2 { font-size: 15px; }
+    .panel-body { padding: 14px; }
+    .stack { display: grid; gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, .48fr); gap: 14px; align-items: start; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .metric-grid { display: grid; grid-template-columns: repeat(6, minmax(150px, 1fr)); gap: 10px; }
+    .metric { border: 1px solid var(--border); border-radius: 11px; background: color-mix(in oklch, var(--surface-2) 68%, transparent); padding: 13px; display: grid; gap: 5px; }
+    .metric b { font-size: 23px; }
+    .row, .row-between { display: flex; align-items: center; gap: 8px; }
+    .row-between { justify-content: space-between; }
+    .list { display: grid; gap: 8px; }
+    .line-item { min-height: 40px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 8px 0; border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent); }
+    .line-item:last-child { border-bottom: 0; }
+    .badge { min-height: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 3px 7px; border: 1px solid var(--border); border-radius: 7px; color: var(--muted); background: color-mix(in oklch, var(--surface-3) 54%, transparent); font-size: 11px; font-family: var(--font-mono); white-space: nowrap; }
+    .purple { color: oklch(80% 0.14 292); background: color-mix(in oklch, var(--accent) 18%, transparent); border-color: color-mix(in oklch, var(--accent) 42%, var(--border)); }
+    .cyan { color: var(--accent-2); background: color-mix(in oklch, var(--accent-2) 14%, transparent); border-color: color-mix(in oklch, var(--accent-2) 38%, var(--border)); }
+    .green { color: var(--green); background: color-mix(in oklch, var(--green) 13%, transparent); border-color: color-mix(in oklch, var(--green) 36%, var(--border)); }
+    .yellow { color: var(--yellow); background: color-mix(in oklch, var(--yellow) 14%, transparent); border-color: color-mix(in oklch, var(--yellow) 38%, var(--border)); }
+    .red { color: var(--red); background: color-mix(in oklch, var(--red) 14%, transparent); border-color: color-mix(in oklch, var(--red) 38%, var(--border)); }
+    .blue { color: var(--blue); background: color-mix(in oklch, var(--blue) 14%, transparent); border-color: color-mix(in oklch, var(--blue) 38%, var(--border)); }
+    .orange { color: var(--orange); background: color-mix(in oklch, var(--orange) 14%, transparent); border-color: color-mix(in oklch, var(--orange) 38%, var(--border)); }
+    .dot { width: 8px; height: 8px; border-radius: 99px; background: currentColor; display: inline-block; }
+    .kanban-wrap { min-height: 0; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in oklch, var(--surface) 55%, transparent); }
+    .kanban { height: 100%; min-height: 560px; display: grid; grid-auto-flow: column; grid-auto-columns: 280px; gap: 1px; }
+    .column { min-height: 0; background: color-mix(in oklch, var(--surface) 76%, black); display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    .column-head { min-height: 47px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1; background: color-mix(in oklch, var(--surface) 86%, black); }
+    .column-title { display: flex; align-items: center; gap: 8px; font-size: 11px; font-family: var(--font-mono); font-weight: 760; }
+    .cards { min-height: 0; overflow-y: auto; padding: 10px; display: grid; align-content: start; gap: 9px; }
+    .task-card { border: 1px solid var(--border); border-radius: 10px; background: color-mix(in oklch, var(--surface-2) 76%, transparent); padding: 10px; display: grid; gap: 8px; box-shadow: 0 1px 0 color-mix(in oklch, white 4%, transparent) inset; }
+    .task-card.dragging { opacity: .55; transform: scale(.98); }
+    .task-id { color: var(--accent-2); font-family: var(--font-mono); font-size: 11px; }
+    .task-title { font-weight: 680; color: var(--fg); }
+    .parent { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+    .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+    .indicators { display: flex; align-items: center; gap: 7px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+    .blocked-note { color: var(--red); border-top: 1px solid var(--border); padding-top: 8px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid color-mix(in oklch, var(--border) 78%, transparent); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 580; font-size: 11px; letter-spacing: .02em; text-transform: uppercase; }
+    td { height: 44px; }
+    .table-wrap { overflow: auto; }
+    .meta-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; margin: 14px 0; background: color-mix(in oklch, var(--surface) 70%, transparent); }
+    .meta-item { padding: 11px 13px; border-right: 1px solid var(--border); display: grid; gap: 4px; }
+    .meta-item:last-child { border-right: 0; }
+    .tabs { border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .tab { border-radius: 8px 8px 0 0; border-bottom: 2px solid transparent; min-height: 42px; }
+    .tab.active { border-bottom-color: var(--accent); background: transparent; }
+    .ring { --p: 64; width: 118px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent) calc(var(--p) * 1%), color-mix(in oklch, var(--fg) 10%, transparent) 0); position: relative; flex: 0 0 auto; }
+    .ring:before { content: ""; position: absolute; inset: 13px; border-radius: inherit; background: var(--surface); }
+    .ring > span { position: relative; text-align: center; display: grid; font-size: 12px; color: var(--muted); }
+    .ring b { font-size: 24px; color: var(--fg); }
+    .progress-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; }
+    .doc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .doc-card { text-align: left; min-height: 114px; border: 1px solid var(--border); border-radius: 11px; background: color-mix(in oklch, var(--surface-2) 66%, transparent); color: var(--fg); padding: 12px; display: grid; gap: 8px; }
+    .thumb { height: 48px; border-radius: 8px; display: grid; place-items: center; border: 1px solid color-mix(in oklch, var(--accent) 36%, var(--border)); background: linear-gradient(135deg, color-mix(in oklch, var(--accent) 30%, transparent), color-mix(in oklch, var(--accent-2) 18%, transparent)); color: var(--fg); font-family: var(--font-mono); font-size: 11px; }
+    .settings-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr) 330px; gap: 12px; }
+    .settings-menu { display: grid; align-content: start; gap: 4px; padding: 10px; }
+    .settings-menu button { width: 100%; justify-content: flex-start; }
+    .modal-layer { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: color-mix(in oklch, black 70%, transparent); padding: 30px; }
+    .modal-layer.open { display: grid; }
+    .modal { width: min(1160px, 92vw); height: min(800px, 88dvh); border: 1px solid var(--border); border-radius: 14px; background: color-mix(in oklch, var(--surface) 95%, black); box-shadow: var(--shadow); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+    .modal-head, .modal-foot { min-height: 58px; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); }
+    .modal-foot { border-top: 1px solid var(--border); border-bottom: 0; }
+    .markdown-body { min-height: 0; overflow: auto; display: grid; grid-template-columns: 1.25fr .9fr; gap: 22px; padding: 22px; }
+    .markdown-body h2 { font-size: 20px; margin-bottom: 8px; }
+    .markdown-body h3 { font-size: 17px; margin: 18px 0 8px; }
+    .markdown-body p, .markdown-body li { color: color-mix(in oklch, var(--fg) 82%, var(--muted)); }
+    .markdown-body li { margin: 7px 0; }
+    .diagram { min-height: 164px; border: 1px solid var(--border); border-radius: 11px; background: color-mix(in oklch, var(--bg) 62%, transparent); display: grid; place-items: center; color: var(--muted); }
+    pre { margin: 0; white-space: pre-wrap; border: 1px solid var(--border); border-radius: 11px; padding: 14px; color: var(--accent-2); background: color-mix(in oklch, var(--bg) 62%, transparent); font-family: var(--font-mono); font-size: 12px; }
+    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 40; padding: 11px 13px; border: 1px solid var(--border); border-radius: 10px; color: var(--fg); background: color-mix(in oklch, var(--surface-2) 94%, black); box-shadow: var(--shadow); opacity: 0; transform: translateY(10px); transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 1180px) {
+      .app { grid-template-columns: 76px minmax(0, 1fr); }
+      .brand span, .brand strong, .nav span:not(.ico), .project-card, .collapse { display: none; }
+      .board-screen { grid-template-columns: minmax(0, 1fr); }
+      .right-rail { display: none; }
+      .grid-2, .settings-layout { grid-template-columns: 1fr; }
+      .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      body { overflow: auto; }
+      .app, .main-shell { height: auto; min-height: 100dvh; }
+      .app { grid-template-columns: 1fr; }
+      .sidebar { height: auto; grid-template-rows: auto; }
+      .nav { grid-template-columns: repeat(3, 1fr); }
+      .topbar { grid-template-columns: 1fr; }
+      .mode-switch, .top-actions { justify-self: stretch; }
+      .screen-main { padding: 12px; }
+      .meta-bar, .metric-grid, .grid-3 { grid-template-columns: 1fr; }
+      .modal-layer { padding: 0; }
+      .modal { width: 100vw; height: 100dvh; border-radius: 0; }
+      .markdown-body { grid-template-columns: 1fr; }
+      input, select, textarea { font-size: 16px; }
+      .btn, .nav button, .tab { min-height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="logo"></div><div><strong>GoClaw</strong><span>Engineering Workflow</span></div></div>
+      <nav class="nav" aria-label="Primary">
+        <button data-nav="project"><span class="ico">DB</span><span>Dashboard</span></button>
+        <button><span class="ico">TM</span><span>Teams</span></button>
+        <button class="active" data-nav="board"><span class="ico">EB</span><span>Engineering Board</span></button>
+        <button data-nav="task-overview"><span class="ico">TS</span><span>Tasks</span></button>
+        <button data-open-modal="markdown"><span class="ico">DC</span><span>Docs</span></button>
+        <button data-nav="integrations-overview"><span class="ico">IN</span><span>Integrations</span></button>
+        <button data-nav="settings"><span class="ico">ST</span><span>Settings</span></button>
+      </nav>
+      <div class="project-card">
+        <div class="row-between"><span>Overall Progress</span><strong class="purple" style="background:none;border:0;padding:0">64%</strong></div>
+        <div class="track"><div class="fill"></div></div>
+        <span class="muted">42 of 66 tasks completed</span>
+        <div class="row" style="padding-top:8px;border-top:1px solid var(--border)"><span class="ico" style="background:var(--accent);color:white">WF</span><div><strong>Workflow Extension</strong><div class="muted">Platform Initiative</div></div></div>
+      </div>
+      <div class="collapse"> Collapse</div>
+    </aside>
+
+    <main class="main-shell">
+      <header class="topbar">
+        <label class="search"><input id="globalSearch" placeholder="Search tasks, IDs, owners, or keywords..." /></label>
+        <div class="mode-switch"><button>GoClaw Board</button><button class="active">Engineering Board</button></div>
+        <div class="top-actions"><button class="btn icon">x</button><button class="btn icon">x</button><div class="user"><span class="avatar">AC</span><div><strong>Alex Chen</strong><span>Platform Team</span></div></div></div>
+      </header>
+
+      <div class="content">
+        <section class="screen board-screen active" id="screen-board" data-od-id="engineering-kanban-board">
+          <div class="screen-main board-main">
+            <div class="head">
+              <div class="title"><h1>Engineering Board</h1><p>Track engineering workflow from planning to delivery</p></div>
+              <button class="btn primary">Save View</button>
+            </div>
+            <div class="filters">
+              <select><option>Task Type</option><option>Implementation</option><option>Architecture</option></select>
+              <select><option>Discipline</option><option>Backend</option><option>Frontend</option><option>QA</option></select>
+              <select><option>Workflow Status</option></select>
+              <select><option>Owner</option></select>
+              <button class="btn">More Filters</button>
+              <button class="btn" id="blockedOnly">Only Blocked</button>
+            </div>
+            <div class="kanban-wrap">
+              <div class="kanban" id="kanban">
+                <section class="column" data-status="draft"><div class="column-head"><div class="column-title"><span class="dot" style="color:var(--gray)"></span>DRAFT <span class="badge">3</span></div><button class="btn icon">+</button></div><div class="cards">
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-101</span><span class="badge">PM_ANALYSIS</span></div><div class="task-title">Define workflow extension data model</div><div class="parent">Parent WF-104  Workflow engine</div><div class="card-meta"><span class="row"><span class="mini-avatar">PS</span>Priya S.</span><span class="indicators"> 1  2d</span></div></article>
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-102</span><span class="badge">API</span></div><div class="task-title">API contract for task lifecycle</div><div class="parent">Parent WF-104  Workflow engine</div><div class="card-meta"><span class="row"><span class="mini-avatar">JL</span>Jason L.</span><span class="indicators"> Drive  1d</span></div></article>
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-103</span><span class="badge">BACKEND</span></div><div class="task-title">Event model & webhook spec</div><div class="parent">Parent WF-120  Event ingestion</div><div class="card-meta"><span class="row"><span class="mini-avatar">ED</span>Emma D.</span><span class="indicators"> 1  2d</span></div></article>
+                </div></section>
+                <section class="column" data-status="clarification"><div class="column-head"><div class="column-title orange"><span class="dot"></span>NEED_CLARIFICATION <span class="badge orange">2</span></div><button class="btn icon">+</button></div><div class="cards">
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-106</span><span class="badge orange">ARCHITECTURE</span></div><div class="task-title">Data retention policy for workflow logs</div><div class="parent">Parent WF-143  Compliance</div><div class="card-meta"><span class="row"><span class="mini-avatar">DK</span>David K.</span><span class="indicators"> 2  1d</span></div></article>
+                </div></section>
+                <section class="column" data-status="ready"><div class="column-head"><div class="column-title blue"><span class="dot"></span>READY <span class="badge blue">3</span></div><button class="btn icon">+</button></div><div class="cards">
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-104</span><span class="badge">DB</span></div><div class="task-title">DB schema migration scripts</div><div class="parent">Parent WF-104  Workflow engine</div><div class="card-meta"><span class="row"><span class="mini-avatar">NK</span>Nina K.</span><span class="indicators">PR  CI   5h</span></div></article>
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-105</span><span class="badge">SECURITY</span></div><div class="task-title">Permission matrix updates</div><div class="parent">Parent WF-118  Access control</div><div class="card-meta"><span class="row"><span class="mini-avatar">AC</span>Alex C.</span><span class="indicators"> Drive  1d</span></div></article>
+                </div></section>
+                <section class="column" data-status="progress"><div class="column-head"><div class="column-title cyan"><span class="dot"></span>IN_PROGRESS <span class="badge cyan">5</span></div><button class="btn icon">+</button></div><div class="cards">
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-108</span><span class="badge cyan">BACKEND</span></div><div class="task-title">Workflow engine orchestrator</div><div class="parent">Parent WF-104  Workflow engine</div><div class="card-meta"><span class="row"><span class="mini-avatar">JC</span>Jane C.</span><span class="badge cyan">65%</span></div><div class="indicators"> 2  PR #334  CI   Drive  3h</div></article>
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-109</span><span class="badge cyan">BACKEND</span></div><div class="task-title">Task state transition service</div><div class="parent">Parent WF-104  Workflow engine</div><div class="card-meta"><span class="row"><span class="mini-avatar">RM</span>Rohan M.</span><span class="badge cyan">40%</span></div><div class="indicators"> 1  PR #322  5h</div></article>
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-111</span><span class="badge">FRONTEND</span></div><div class="task-title">Board real-time updates</div><div class="parent">Parent WF-116  Board UX</div><div class="card-meta"><span class="row"><span class="mini-avatar">MC</span>Maya C.</span><span class="badge cyan">30%</span></div></article>
+                </div></section>
+                <section class="column" data-status="review"><div class="column-head"><div class="column-title purple"><span class="dot"></span>IN_REVIEW <span class="badge purple">3</span></div><button class="btn icon">+</button></div><div class="cards">
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-113</span><span class="badge purple">CODE_REVIEW</span></div><div class="task-title">PR: Workflow engine orchestrator</div><div class="parent">Parent WF-104  Workflow engine</div><div class="card-meta"><span class="row"><span class="mini-avatar">DK</span>David K.</span><span class="badge purple">90%</span></div><div class="indicators"> 3  PR #324  2h</div></article>
+                </div></section>
+                <section class="column" data-status="qa"><div class="column-head"><div class="column-title yellow"><span class="dot"></span>QA_TESTING <span class="badge yellow">2</span></div><button class="btn icon">+</button></div><div class="cards">
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-116</span><span class="badge yellow">QA</span></div><div class="task-title">E2E workflow creation happy path</div><div class="parent">Parent WF-130  QA suite</div><div class="card-meta"><span class="row"><span class="mini-avatar">ED</span>Emma D.</span><span class="badge yellow">50%</span></div><div class="indicators"> 2  1d</div></article>
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-117</span><span class="badge yellow">QA</span></div><div class="task-title">Permission regression test suite</div><div class="parent">Parent WF-118  Access control</div><div class="card-meta"><span class="row"><span class="mini-avatar">CT</span>Chloe T.</span><span class="badge yellow">25%</span></div></article>
+                </div></section>
+                <section class="column" data-status="blocked"><div class="column-head"><div class="column-title red"><span class="dot"></span>BLOCKED <span class="badge red">2</span></div><button class="btn icon">+</button></div><div class="cards">
+                  <article class="task-card blocked" draggable="true"><div class="row-between"><span class="task-id">WF-118</span><span class="badge red">BACKEND</span></div><div class="task-title">SAML SSO integration for enterprise tenants</div><div class="parent">Parent WF-150  Enterprise auth</div><div class="card-meta"><span class="row"><span class="mini-avatar">PP</span>Priya P.</span><span class="indicators"> 4  3d</span></div><div class="blocked-note">Blocked: Waiting on IdP metadata from customer</div></article>
+                  <article class="task-card blocked" draggable="true"><div class="row-between"><span class="task-id">WF-119</span><span class="badge red">ANALYTICS</span></div><div class="task-title">Advanced workflow analytics</div><div class="parent">Parent WF-180  Reporting</div><div class="card-meta"><span class="row"><span class="mini-avatar">MZ</span>Michael Z.</span><span class="indicators"> 2  1d</span></div><div class="blocked-note">Blocked: Dependent on event ingestion pipeline</div></article>
+                </div></section>
+                <section class="column" data-status="completed"><div class="column-head"><div class="column-title green"><span class="dot"></span>COMPLETED <span class="badge green">4</span></div><button class="btn icon">+</button></div><div class="cards">
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-100</span><span class="badge green">DONE</span></div><div class="task-title">Workflow extension requirements</div><div class="parent">Parent WF-001  Discovery</div><div class="card-meta"><span class="row"><span class="mini-avatar">PS</span>Priya S.</span><span class="indicators">5d</span></div></article>
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-098</span><span class="badge green">DONE</span></div><div class="task-title">UI kit: Board components</div><div class="parent">Parent WF-016  Design system</div><div class="card-meta"><span class="row"><span class="mini-avatar">JL</span>Jason L.</span><span class="indicators">6d</span></div></article>
+                </div></section>
+                <section class="column" data-status="cancelled"><div class="column-head"><div class="column-title"><span class="dot" style="color:var(--gray)"></span>CANCELLED <span class="badge">1</span></div><button class="btn icon">+</button></div><div class="cards">
+                  <article class="task-card" draggable="true"><div class="row-between"><span class="task-id">WF-099</span><span class="badge">CANCELLED</span></div><div class="task-title">Legacy workflow migration prototype</div><div class="parent">Parent WF-009  Spike</div><div class="card-meta"><span class="row"><span class="mini-avatar">SJ</span>Sarah J.</span><span class="indicators">1w</span></div></article>
+                </div></section>
+              </div>
+            </div>
+          </div>
+          <aside class="right-rail">
+            <div class="panel"><div class="panel-head"><h2>Project Overview</h2><span></span></div><div class="panel-body row" style="align-items:center"><div class="ring" style="--p:64"><span><b>64%</b>Complete</span></div><div class="list" style="flex:1"><div class="row-between"><span class="green">Completed</span><b>42</b></div><div class="row-between"><span class="cyan">In Progress</span><b>13</b></div><div class="row-between"><span class="purple">In Review</span><b>3</b></div><div class="row-between"><span class="red">Blocked</span><b>2</b></div><div class="row-between"><span>To Do</span><b>6</b></div></div></div></div>
+            <div class="panel"><div class="panel-head"><h2>Active Subtasks</h2><span class="badge">4</span></div><div class="panel-body list">
+              <div class="line-item"><span class="mini-avatar">JC</span><div><strong>Implement retry logic</strong><div class="task-id">WF-108</div></div><span class="badge cyan">30%</span></div>
+              <div class="line-item"><span class="mini-avatar">RM</span><div><strong>Add unit tests</strong><div class="task-id">WF-109</div></div><span class="badge cyan">40%</span></div>
+              <div class="line-item"><span class="mini-avatar">MC</span><div><strong>Design error states</strong><div class="task-id">WF-111</div></div><span class="badge cyan">20%</span></div>
+              <div class="line-item"><span class="mini-avatar">ED</span><div><strong>Write E2E test</strong><div class="task-id">WF-116</div></div><span class="badge yellow">50%</span></div>
+            </div></div>
+            <div class="panel"><div class="panel-head"><h2>Recent Activity</h2></div><div class="panel-body list">
+              <div class="line-item"><span class="mini-avatar">DK</span><div>David Kim opened PR <span class="task-id">#324</span></div><span>2h</span></div>
+              <div class="line-item"><span class="mini-avatar">ED</span><div>Emma Davis moved WF-116 to QA_TESTING</div><span>3h</span></div>
+              <div class="line-item"><span class="mini-avatar">PP</span><div>Priya Patel commented on WF-118</div><span>4h</span></div>
+              <div class="line-item"><span class="mini-avatar">AC</span><div>Alex Chen approved PR #327</div><span>6h</span></div>
+            </div></div>
+          </aside>
+        </section>
+
+        <section class="screen" id="screen-task-overview" data-od-id="parent-task-overview-tab">
+          <div class="screen-main">
+            <div class="crumbs">Tasks  Workflow Extension  WF-108</div>
+            <div class="head"><div class="title"><h1>Workflow engine orchestrator</h1><p>WF-108</p></div><button class="btn" data-nav="task-engineering">Open Engineering Tab</button></div>
+            <div class="meta-bar"><div class="meta-item"><span class="muted">Project</span><strong>Workflow Extension</strong></div><div class="meta-item"><span class="muted">Owner</span><strong>Jane C.</strong></div><div class="meta-item"><span class="muted">Priority</span><strong class="red">High</strong></div><div class="meta-item"><span class="muted">Parent Task</span><strong>WF-104 Workflow engine</strong></div><div class="meta-item"><span class="muted">Status</span><strong class="cyan">IN_PROGRESS</strong></div></div>
+            <div class="tabs"><button class="tab active">Overview</button><button class="tab">Comments <span class="badge">12</span></button><button class="tab">Timeline</button><button class="tab">Attachments <span class="badge">5</span></button><button class="tab" data-nav="task-engineering">Engineering</button></div>
+            <div class="grid-2">
+              <div class="stack">
+                <div class="grid-2" style="grid-template-columns:1.1fr .9fr">
+                  <div class="panel"><div class="panel-head"><h2>Task Description</h2></div><div class="panel-body"><p>Design and implement the workflow engine orchestrator responsible for coordinating execution of workflows, managing state transitions, handling retries, timeouts, and orchestrating task scheduling across distributed workers.</p><ul><li>Coordinate workflow execution across services and workers</li><li>Persist and manage workflow state and transitions</li><li>Support retries, backoff policies, and timeout handling</li><li>Emit execution events and hooks for observability</li></ul></div></div>
+                  <div class="panel"><div class="panel-head"><h2>Key Metadata</h2></div><div class="panel-body list"><div class="row-between"><span>Task ID</span><b>WF-108</b></div><div class="row-between"><span>Created</span><b>Apr 12, 2025</b></div><div class="row-between"><span>Component</span><b class="badge purple">ENGINE</b></div><div class="row-between"><span>Estimate</span><b>13 pts</b></div><div class="row"><span class="badge">backend</span><span class="badge">orchestration</span><span class="badge">core</span></div></div></div>
+                </div>
+                <div class="panel"><div class="panel-head"><h2>Acceptance Criteria</h2></div><div class="panel-body list"><div> Orchestrator coordinates workflow execution end-to-end</div><div> Workflow state is persisted and can be resumed after restart</div><div> Retry, backoff, and timeout policies are enforced</div><div> Concurrency controls prevent duplicate execution</div><div> Events are emitted for key lifecycle transitions</div></div></div>
+                <div class="panel"><div class="panel-head"><h2>Progress</h2><button class="btn">Update Progress</button></div><div class="panel-body progress-panel"><div class="ring" style="--p:68"><span><b>68%</b>Complete</span></div><div class="stack"><h3>Current Step: Implementation <span class="badge cyan">IN_PROGRESS</span></h3><p class="muted">Building orchestrator core, state management, and retry/timeout handling.</p><div class="track"><div class="fill" style="--value:68%"></div></div><div class="row-between"><span>Started May 6, 2025</span><span>6 days remaining</span></div></div></div></div>
+              </div>
+              <aside class="stack">
+                <div class="panel"><div class="panel-head"><h2>Owner</h2></div><div class="panel-body row"><span class="avatar">JC</span><div><strong>Jane C.</strong><div class="muted">Backend Team</div></div></div></div>
+                <div class="panel"><div class="panel-head"><h2>Current Workflow Stage</h2></div><div class="panel-body"><strong class="cyan">Implementation</strong><p class="muted">68% complete</p></div></div>
+                <div class="panel"><div class="panel-head"><h2>Blocked Dependencies</h2><span class="badge red">2</span></div><div class="panel-body list"><div class="row-between"><span>SAML SSO integration</span><span class="task-id">WF-118</span></div><div class="row-between"><span>Auth middleware refactor</span><span class="task-id">WF-115</span></div></div></div>
+                <div class="panel"><div class="panel-head"><h2>Related Subtasks</h2><span class="badge">4</span></div><div class="panel-body list"><div>Design orchestrator API</div><div>State persistence layer</div><div>Retry & timeout policies</div><div>Worker scheduler integration</div></div></div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-task-engineering" data-od-id="parent-task-engineering-tab-human-gates">
+          <div class="screen-main">
+            <div class="crumbs">Tasks  Workflow Extension  WF-108</div>
+            <div class="head"><div class="title"><h1>Workflow engine orchestrator</h1><p>Engineering tab is visible because this parent task has engineering subtasks.</p></div><button class="btn primary" id="moveReview">Move to Review</button></div>
+            <div class="meta-bar"><div class="meta-item"><span class="muted">Project</span><strong>Workflow Extension</strong></div><div class="meta-item"><span class="muted">Owner</span><strong>Jane C.</strong></div><div class="meta-item"><span class="muted">Priority</span><strong class="red">High</strong></div><div class="meta-item"><span class="muted">Parent Task</span><strong>WF-104 Workflow engine</strong></div><div class="meta-item"><span class="muted">Status</span><strong class="cyan">IN_PROGRESS</strong></div></div>
+            <div class="tabs"><button class="tab" data-nav="task-overview">Overview</button><button class="tab">Comments</button><button class="tab">Timeline</button><button class="tab">Attachments</button><button class="tab active">Engineering</button></div>
+            <div class="grid-2">
+              <div class="stack">
+                <div class="panel"><div class="panel-head"><h2>Engineering Progress</h2></div><div class="panel-body progress-panel"><div class="ring" style="--p:68"><span><b>68%</b>In Progress</span></div><div class="stack"><div class="grid-3"><div><span class="muted">Step</span><h3 class="cyan">Implementation</h3></div><div><span class="muted">Subtasks Completed</span><h3>13 of 19</h3></div><div><span class="muted">Parent Aggregator</span><h3>updates only after gates</h3></div></div><div class="track"><div class="fill" style="--value:68%"></div></div><p class="muted">Agents work assigned subtasks; human approval buttons advance gates and set the next subtask to READY.</p></div></div></div>
+                <div class="panel"><div class="panel-head"><h2>Subtasks (19)</h2><button class="btn">Add Subtask</button></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Subtask</th><th>Status</th><th>Owner</th><th>Updated</th><th>Actions</th></tr></thead><tbody>
+                  <tr><td>1</td><td>Define workflow extension data model</td><td><span class="badge blue">READY</span></td><td>Priya S.</td><td>2h ago</td><td><button class="btn icon">M</button></td></tr>
+                  <tr><td>2</td><td>Workflow schema validation</td><td><span class="badge cyan">IN_PROGRESS</span></td><td>Jason K.</td><td>1h ago</td><td><button class="btn icon">M</button></td></tr>
+                  <tr><td>3</td><td>Orchestrator core service</td><td><span class="badge cyan">IN_PROGRESS</span></td><td>Jane C.</td><td>45m ago</td><td><button class="btn icon">M</button></td></tr>
+                  <tr><td>4</td><td>State machine & transitions</td><td><span class="badge purple">IN_REVIEW</span></td><td>Rohan M.</td><td>3h ago</td><td><button class="btn icon">M</button></td></tr>
+                  <tr><td>5</td><td>Event sourcing & persistence</td><td><span class="badge yellow">QA_TESTING</span></td><td>Emily J.</td><td>6h ago</td><td><button class="btn icon">M</button></td></tr>
+                  <tr><td>6</td><td>Retry & backoff strategy</td><td><span class="badge red">BLOCKED</span></td><td>Chloe T.</td><td>2h ago</td><td><button class="btn icon">M</button></td></tr>
+                  <tr><td>7</td><td>Integration with Task service</td><td><span class="badge cyan">IN_PROGRESS</span></td><td>Mike R.</td><td>5h ago</td><td><button class="btn icon">M</button></td></tr>
+                  <tr><td>8</td><td>Permission & access control</td><td><span class="badge blue">READY</span></td><td>Nisa D.</td><td>1d ago</td><td><button class="btn icon">M</button></td></tr>
+                  <tr><td>9</td><td>Audit logging & observability</td><td><span class="badge purple">IN_REVIEW</span></td><td>Tom B.</td><td>4h ago</td><td><button class="btn icon">M</button></td></tr>
+                  <tr><td>10</td><td>API contract & OpenAPI spec</td><td><span class="badge">DRAFT</span></td><td>Alex C.</td><td>1d ago</td><td><button class="btn icon">M</button></td></tr>
+                </tbody></table></div></div>
+                <div class="panel"><div class="panel-head"><h2>Engineering Comments</h2><button class="btn">Add Comment</button></div><div class="panel-body list"><div class="line-item"><span class="mini-avatar">DK</span><div><span class="badge purple">REVIEW_COMMENT</span> Core orchestrator design looks good. Confirm idempotency guarantees in retries.</div><span>2h</span></div><div class="line-item"><span class="mini-avatar">PP</span><div><span class="badge orange">CLARIFICATION</span> Blocked on event store schema migration. Need DB team input.</div><span>1h</span></div><div class="line-item"><span class="mini-avatar">AG</span><div><span class="badge cyan">AGENT_NOTE</span> Code Agent updated retry strategy after failed integration run.</div><span>32m</span></div></div></div>
+              </div>
+              <aside class="stack">
+                <div class="panel"><div class="panel-head"><h2>Documents (13)</h2></div><div class="panel-body list" id="docList"></div></div>
+                <div class="panel"><div class="panel-head"><h2>Repository & PR Links</h2></div><div class="panel-body list"><div class="row-between"><span class="task-id">workflow-extension/orchestrator</span><span class="badge purple">Primary Repo</span></div><div class="row-between"><span>PR #327 Add state machine & transitions</span><span class="badge green">MERGED</span></div><div class="row-between"><span>PR #334 Implement orchestrator core service</span><span class="badge blue">OPEN</span></div></div></div>
+                <div class="panel"><div class="panel-head"><h2>Agent Activity (Last 7 days)</h2><span class="badge">18</span></div><div class="panel-body grid-3"><div class="metric"><span>Commits</span><b>42</b></div><div class="metric"><span>PRs</span><b>12</b></div><div class="metric"><span>Runs</span><b>36</b></div><div class="metric"><span>Tests</span><b>312</b></div></div></div>
+                <div class="panel"><div class="panel-head"><h2>Task Actions</h2></div><div class="panel-body grid-2" style="grid-template-columns:1fr 1fr"><button class="btn ok gate">Approve PM Scope</button><button class="btn ok gate">Approve Architecture</button><button class="btn primary gate">Move to Review</button><button class="btn primary gate">Approve Review</button><button class="btn ok gate">Pass QA</button><button class="btn danger gate">Block Task</button><button class="btn" style="grid-column:1/-1">More Actions</button></div></div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-integrations-overview" data-od-id="integrations-hub-overview-tab">
+          <div class="screen-main">
+            <div class="head"><div class="title"><h1>Integrations Hub</h1><p>Connect and sync repositories, pull requests, and documents across your engineering workflow.</p></div><button class="btn primary">Manage Integrations</button></div>
+            <div class="tabs"><button class="tab active">Overview</button><button class="tab" data-nav="git-repos">Git Repositories</button><button class="tab" data-nav="pull-requests">Pull Requests</button><button class="tab" data-nav="cloud-docs">Cloud Documents</button><button class="tab" data-nav="settings">Settings</button></div>
+            <div class="grid-2">
+              <div class="stack">
+                <div class="panel"><div class="panel-head"><h2>Connected Repositories</h2><span class="badge">3</span></div><div class="panel-body list"><div class="line-item"><span class="ico">GH</span><div><strong>workflow-extension</strong><div class="muted">github.com/acme/platform</div></div><span class="badge green">Connected</span></div><div class="line-item"><span class="ico">GL</span><div><strong>workflow-ui</strong><div class="muted">github.com/acme/api-service</div></div><span class="badge green">Connected</span></div><div class="line-item"><span class="ico">BB</span><div><strong>workflow-api</strong><div class="muted">gitlab.com/acme/web-app</div></div><span class="badge green">Connected</span></div></div></div>
+                <div class="grid-2" style="grid-template-columns:1fr 1fr"><div class="panel"><div class="panel-head"><h2>Pull Request Enrichment</h2><span class="badge">18</span></div><div class="panel-body list"><div class="row-between"><span>Ready for Review</span><b>11</b></div><div class="row-between"><span>Needs Attention</span><b class="red">5</b></div><div class="row-between"><span>Draft</span><b>2</b></div></div></div><div class="panel"><div class="panel-head"><h2>CI Check Status</h2><span class="badge">92%</span></div><div class="panel-body list"><div class="row-between"><span class="green">Passed</span><b>110</b></div><div class="row-between"><span class="red">Failed</span><b>8</b></div><div class="row-between"><span class="yellow">In Progress</span><b>5</b></div></div></div></div>
+                <div class="panel"><div class="panel-head"><h2>Connected Cloud Documents</h2><button class="btn" data-nav="cloud-docs">Open in Drive</button></div><div class="panel-body doc-grid"><button class="doc-card" data-open-modal="drive"><div class="thumb">DOC</div><strong>Architecture Plan</strong><span class="badge green">synced</span><span class="muted">Owner Alex Chen</span></button><button class="doc-card" data-open-modal="drive"><div class="thumb">DOC</div><strong>Coding Plan</strong><span class="badge green">synced</span><span class="muted">Owner Jason Kim</span></button><button class="doc-card" data-open-modal="drive"><div class="thumb">DOC</div><strong>QA Report</strong><span class="badge green">synced</span><span class="muted">Owner Priya Shah</span></button><button class="doc-card" data-open-modal="drive"><div class="thumb">DOC</div><strong>Retrospective</strong><span class="badge yellow">stale</span><span class="muted">Owner Nina Davis</span></button></div></div>
+              </div>
+              <aside class="stack">
+                <div class="panel"><div class="panel-head"><h2>Integration Analytics</h2><span>Last 7 days</span></div><div class="panel-body grid-2" style="grid-template-columns:1fr 1fr"><div class="metric"><span>Connected Repos</span><b>3</b></div><div class="metric"><span>PRs in Review</span><b>18</b></div><div class="metric"><span>Synced Documents</span><b>24</b></div><div class="metric"><span>Failed Syncs</span><b class="red">2</b></div></div></div>
+                <div class="panel"><div class="panel-head"><h2>Git Access</h2><span class="badge green">Connected</span></div><div class="panel-body list"><p>Connected as alex.chen@acme.com</p><p class="muted">Access level Write  Last verified 2m ago</p><button class="btn">Manage Access</button></div></div>
+                <div class="panel"><div class="panel-head"><h2>Drive Connection</h2><span class="badge green" id="driveState">Connected</span></div><div class="panel-body list"><p>Account alex.chen@acme.com</p><p class="muted">Storage 4.2GB / 15GB</p><button class="btn danger" id="driveDisconnect">Disconnect</button></div></div>
+                <div class="panel"><div class="panel-head"><h2>Sync Status</h2></div><div class="panel-body list"><div class="row-between"><span>Repositories</span><span class="badge green">synced</span></div><div class="row-between"><span>Pull Requests</span><span class="badge green">synced</span></div><div class="row-between"><span>CI Checks</span><span class="badge green">synced</span></div><div class="row-between"><span>Cloud Documents</span><span class="badge green">synced</span></div><div class="row-between"><span>Webhooks</span><span class="badge red">error</span></div></div></div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-git-repos" data-od-id="integrations-git-repositories-tab">
+          <div class="screen-main"><div class="head"><div class="title"><h1>Integrations Hub</h1><p>Manage connected GitHub, GitLab, and Bitbucket repositories.</p></div><button class="btn primary">Connect Repository</button></div><div class="tabs"><button class="tab" data-nav="integrations-overview">Overview</button><button class="tab active">Git Repositories</button><button class="tab" data-nav="pull-requests">Pull Requests</button><button class="tab" data-nav="cloud-docs">Cloud Documents</button><button class="tab" data-nav="settings">Settings</button></div><div class="grid-2"><div class="stack"><div class="panel"><div class="panel-head"><h2>Connected Repositories</h2><label class="search" style="max-width:300px"><input placeholder="Search repositories..." /></label></div><div class="table-wrap"><table><thead><tr><th>Repository</th><th>Provider</th><th>Default Branch</th><th>Last Sync</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td><b>workflow-extension</b></td><td>GitHub</td><td>main</td><td>2m ago</td><td><span class="badge green">Connected</span></td><td><button class="btn icon">R</button><button class="btn icon">S</button><button class="btn icon">M</button></td></tr><tr><td><b>workflow-ui</b></td><td>GitLab</td><td>develop</td><td>5m ago</td><td><span class="badge green">Connected</span></td><td><button class="btn icon">R</button><button class="btn icon">S</button><button class="btn icon">M</button></td></tr><tr><td><b>workflow-api</b></td><td>Bitbucket</td><td>main</td><td>12m ago</td><td><span class="badge green">Connected</span></td><td><button class="btn icon">R</button><button class="btn icon">S</button><button class="btn icon">M</button></td></tr></tbody></table></div></div><div class="panel"><div class="panel-head"><h2>Branches</h2><label class="search" style="max-width:260px"><input placeholder="Search branches..." /></label></div><div class="table-wrap"><table><thead><tr><th>Branch</th><th>Default</th><th>Open PRs</th><th>Status</th><th></th></tr></thead><tbody><tr><td>main</td><td><span class="badge blue">Default</span></td><td>2</td><td><span class="badge green">Healthy</span></td><td><button class="btn icon">M</button></td></tr><tr><td>develop</td><td></td><td>3</td><td><span class="badge green">Healthy</span></td><td><button class="btn icon">M</button></td></tr><tr><td>feature/workflow-rules</td><td></td><td>1</td><td><span class="badge green">Healthy</span></td><td><button class="btn icon">M</button></td></tr><tr><td>feature/board-filters</td><td></td><td>0</td><td><span class="badge yellow">Warning</span></td><td><button class="btn icon">M</button></td></tr><tr><td>hotfix/webhook-timeout</td><td></td><td>0</td><td><span class="badge red">Behind</span></td><td><button class="btn icon">M</button></td></tr></tbody></table></div></div></div><aside class="stack"><div class="panel"><div class="panel-head"><h2>Repository Details</h2></div><div class="panel-body list"><strong>workflow-extension <span class="badge purple">Primary</span></strong><div class="row-between"><span>Provider</span><b>GitHub</b></div><div class="row-between"><span>URL</span><b class="task-id">github.com/goclaw/workflow-extension</b></div><div class="row-between"><span>Visibility</span><b>Private</b></div><div class="row-between"><span>Connected By</span><b>Alex Chen</b></div></div></div><div class="panel"><div class="panel-head"><h2>Recent Commits</h2></div><div class="panel-body list"><div>Add workflow rules validation <span class="task-id">a1b2c3d</span></div><div>Fix board filter edge case <span class="task-id">d4e5f6a</span></div><div>Improve webhook retry logic <span class="task-id">h7i8j9k</span></div></div></div><div class="panel"><div class="panel-head"><h2>Branch Health Summary</h2></div><div class="panel-body list"><div class="row-between"><span class="green">Healthy</span><b>3</b></div><div class="row-between"><span class="yellow">Warning</span><b>1</b></div><div class="row-between"><span class="red">Behind</span><b>1</b></div><div class="row-between"><span>Stale</span><b>0</b></div></div></div></aside></div></div>
+        </section>
+
+        <section class="screen" id="screen-pull-requests" data-od-id="integrations-pull-requests-tab">
+          <div class="screen-main"><div class="head"><div class="title"><h1>Integrations Hub</h1><p>Connect, enrich, and track engineering data across your toolchain</p></div></div><div class="tabs"><button class="tab" data-nav="integrations-overview">Overview</button><button class="tab" data-nav="git-repos">Git Repositories</button><button class="tab active">Pull Requests</button><button class="tab" data-nav="cloud-docs">Cloud Documents</button><button class="tab" data-nav="settings">Settings</button></div><div class="filters"><select><option>Repository</option></select><select><option>Status</option></select><select><option>Reviewer</option></select><select><option>CI State</option></select><label class="search" style="flex:1;min-width:220px"><input placeholder="Search pull requests..." /></label></div><div class="grid-2" style="margin-top:14px"><div class="panel"><div class="table-wrap"><table><thead><tr><th>PR</th><th>Title</th><th>Repository</th><th>Author</th><th>Reviewers</th><th>Status</th><th>CI Status</th><th>Updated</th></tr></thead><tbody id="prRows"></tbody></table></div></div><aside class="stack"><div class="panel"><div class="panel-head"><h2>PR Summary</h2></div><div class="panel-body list"><div class="row-between"><span class="blue">Open</span><b>8</b></div><div class="row-between"><span class="cyan">In Review</span><b>6</b></div><div class="row-between"><span class="purple">Merged</span><b>4</b></div><div class="row-between"><span class="red">Changes Requested</span><b>3</b></div><div class="row-between"><span>Draft</span><b>2</b></div><div class="row-between"><b>Total Pull Requests</b><b>23</b></div></div></div><div class="panel"><div class="panel-head"><h2>Review Load</h2></div><div class="panel-body list"><div class="row-between"><span>Alex Chen</span><b>7</b></div><div class="row-between"><span>Priya Patel</span><b>5</b></div><div class="row-between"><span>Jason Lee</span><b>4</b></div><div class="row-between"><span>Maya Chen</span><b>3</b></div><div class="row-between"><span>Michael Zhang</span><b>2</b></div></div></div><div class="panel"><div class="panel-head"><h2>CI Overview</h2></div><div class="panel-body list"><div class="row-between"><span class="green">Passing</span><b>14</b></div><div class="row-between"><span class="yellow">Running</span><b>4</b></div><div class="row-between"><span class="red">Failed</span><b>3</b></div><div class="row-between"><span>Skipped</span><b>2</b></div></div></div></aside></div></div>
+        </section>
+
+        <section class="screen" id="screen-cloud-docs" data-od-id="integrations-cloud-documents-tab">
+          <div class="screen-main"><div class="head"><div class="title"><h1>Integrations Hub</h1><p>Manage Google Drive docs attached to engineering tasks.</p></div><button class="btn primary" data-open-modal="drive">Open Drive Viewer</button></div><div class="tabs"><button class="tab" data-nav="integrations-overview">Overview</button><button class="tab" data-nav="git-repos">Git Repositories</button><button class="tab" data-nav="pull-requests">Pull Requests</button><button class="tab active">Cloud Documents</button><button class="tab" data-nav="settings">Settings</button></div><div class="grid-2"><div class="stack"><div class="filters"><select><option>Document Type</option></select><select><option>Sync Status</option></select><select><option>Owner</option></select><label class="search" style="flex:1"><input placeholder="Search documents..." /></label></div><div class="panel"><div class="panel-head"><h2>Connected Cloud Documents</h2><span class="badge">24</span></div><div class="panel-body doc-grid" id="cloudDocGrid"></div></div><div class="panel"><div class="panel-head"><h2>Document Sync Events</h2></div><div class="panel-body list"><div class="line-item"><span class="ico">DOC</span><div>Architecture Plan synced from Drive</div><span>2m</span></div><div class="line-item"><span class="ico">QA</span><div>QA Report updated by Priya Shah</div><span>3m</span></div><div class="line-item"><span class="ico">RET</span><div>Retrospective skipped because local copy is stale</div><span>2h</span></div></div></div></div><aside class="stack"><div class="panel"><div class="panel-head"><h2>Drive Summary</h2></div><div class="panel-body list"><div class="row-between"><span>Synced Documents</span><b>24</b></div><div class="row-between"><span>Stale</span><b class="yellow">2</b></div><div class="row-between"><span>Error</span><b class="red">1</b></div><div class="row-between"><span>Storage</span><b>4.2 / 15 GB</b></div></div></div><div class="panel"><div class="panel-head"><h2>Selected Document</h2></div><div class="panel-body list"><strong>Architecture Plan</strong><span class="badge green">synced</span><p class="muted">Owner Alex Chen  Modified 2h ago  Editor access</p><button class="btn primary" data-open-modal="drive">Open Document</button></div></div></aside></div></div>
+        </section>
+
+        <section class="screen" id="screen-settings" data-od-id="engineering-workflow-settings-tab">
+          <div class="screen-main"><div class="crumbs">Settings  Engineering Workflow</div><div class="head"><div class="title"><h1>Engineering Workflow Settings</h1><p>Configure workflow stages, transitions, permissions, and automation rules.</p></div><button class="btn primary">Save Changes</button></div><div class="settings-layout" style="margin-top:16px"><aside class="panel settings-menu"><button class="btn">General</button><button class="btn primary">Workflow</button><button class="btn">Status Mapping</button><button class="btn">Automation Rules</button><button class="btn">Notifications</button><button class="btn">Permissions</button><button class="btn">Integrations</button><button class="btn">Webhooks</button><button class="btn">Audit Logs</button></aside><div class="stack"><div class="panel"><div class="panel-head"><h2>Workflow Stages</h2><button class="btn">Add Stage</button></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Status</th><th>Description</th><th>Active</th><th>Human Gate</th><th>Actions</th></tr></thead><tbody><tr><td>1</td><td>DRAFT</td><td>Initial task created and scoped</td><td><span class="badge green">On</span></td><td></td><td><button class="btn icon">E</button><button class="btn icon">D</button></td></tr><tr><td>2</td><td><span class="orange">NEED_CLARIFICATION</span></td><td>Waiting for additional details or input</td><td><span class="badge green">On</span></td><td>Human</td><td><button class="btn icon">E</button><button class="btn icon">D</button></td></tr><tr><td>3</td><td><span class="blue">READY</span></td><td>Ready to be picked up for execution</td><td><span class="badge green">On</span></td><td></td><td><button class="btn icon">E</button><button class="btn icon">D</button></td></tr><tr><td>4</td><td><span class="cyan">IN_PROGRESS</span></td><td>Work in progress by agent or engineer</td><td><span class="badge green">On</span></td><td></td><td><button class="btn icon">E</button><button class="btn icon">D</button></td></tr><tr><td>5</td><td><span class="purple">IN_REVIEW</span></td><td>Under review by human or QA</td><td><span class="badge green">On</span></td><td>Human</td><td><button class="btn icon">E</button><button class="btn icon">D</button></td></tr><tr><td>6</td><td><span class="yellow">QA_TESTING</span></td><td>Quality assurance and testing stage</td><td><span class="badge green">On</span></td><td>Human</td><td><button class="btn icon">E</button><button class="btn icon">D</button></td></tr><tr><td>7</td><td><span class="red">BLOCKED</span></td><td>Blocked due to dependencies or issues</td><td><span class="badge green">On</span></td><td></td><td><button class="btn icon">E</button><button class="btn icon">D</button></td></tr><tr><td>8</td><td><span class="green">COMPLETED</span></td><td>Task completed successfully</td><td><span class="badge green">On</span></td><td></td><td><button class="btn icon">E</button><button class="btn icon">D</button></td></tr><tr><td>9</td><td>CANCELLED</td><td>Task cancelled or no longer needed</td><td><span class="badge green">On</span></td><td></td><td><button class="btn icon">E</button><button class="btn icon">D</button></td></tr></tbody></table></div></div><div class="grid-2" style="grid-template-columns:repeat(4,1fr)"><div class="panel"><div class="panel-head"><h2>Agent Role Permissions</h2></div><div class="panel-body list"><div class="row-between"><span>Planner Agent</span><span class="badge">All Stages</span></div><div class="row-between"><span>Developer Agent</span><span class="badge purple">DRAFT to IN_PROGRESS</span></div><div class="row-between"><span>QA Agent</span><span class="badge yellow">IN_REVIEW to QA</span></div></div></div><div class="panel"><div class="panel-head"><h2>Human Approval Gates</h2></div><div class="panel-body list"><div class="row-between"><span>NEED_CLARIFICATION</span><span class="badge purple">On</span></div><div class="row-between"><span>IN_REVIEW</span><span class="badge purple">On</span></div><div class="row-between"><span>QA_TESTING</span><span class="badge purple">On</span></div></div></div><div class="panel"><div class="panel-head"><h2>Aggregator Behavior</h2></div><div class="panel-body list"><div class="row-between"><span>Merge Strategy</span><span class="badge">Smart Merge</span></div><div class="row-between"><span>Conflict Resolution</span><span class="badge">Human Review</span></div><div class="row-between"><span>Auto Resolve Trivial</span><span class="badge purple">On</span></div></div></div><div class="panel"><div class="panel-head"><h2>Default Subtask Templates</h2></div><div class="panel-body list"><div class="row-between"><span>Fullstack</span><span>12 subtasks</span></div><div class="row-between"><span>Backend</span><span>10 subtasks</span></div><div class="row-between"><span>Frontend</span><span>10 subtasks</span></div></div></div></div></div><aside class="panel"><div class="panel-head"><h2>Stage Settings</h2><button class="btn icon">x</button></div><div class="panel-body stack"><h3 class="orange">NEED_CLARIFICATION</h3><label>Description<textarea rows="4">Task requires additional details, context, or clarification before it can be executed.</textarea></label><div><strong>Allowed Transitions</strong><div class="row" style="margin-top:8px"><span class="badge">DRAFT</span><span class="badge cyan">IN_PROGRESS</span><span class="badge">CANCELLED</span></div></div><div><strong>Human Gate Rules</strong><p class="muted">Require human approval to exit this stage.</p></div><label>SLA<input value="2 Days" /></label><label>Automation Notes<textarea rows="4">System auto-assigns when task is created. Sends notification to assignee and watchers.</textarea></label></div></aside></div></div>
+        </section>
+
+        <section class="screen" id="screen-project" data-od-id="project-overview-dashboard">
+          <div class="screen-main"><div class="head"><div class="title"><h1>Workflow Extension <span class="badge green">Active</span></h1><p>Advanced workflow capabilities to extend and automate engineering delivery.</p></div></div><div class="meta-bar"><div class="meta-item"><span class="muted">Owner</span><strong>Priya S.</strong></div><div class="meta-item"><span class="muted">Team</span><strong>Platform Team</strong></div><div class="meta-item"><span class="muted">Project Period</span><strong>Mar 18 - Jun 30, 2025</strong></div><div class="meta-item"><span class="muted">Target Release</span><strong>v2.1.0</strong></div><div class="meta-item"><span class="muted">Target Date</span><strong>Jul 1, 2025</strong></div></div><div class="metric-grid"><div class="metric"><span>Total Tasks</span><b>66</b><span class="green"> 12%</span></div><div class="metric"><span>Active Subtasks</span><b>18</b><span class="green"> 5</span></div><div class="metric"><span>Completed Milestones</span><b>3 / 6</b><span>50% completed</span></div><div class="metric"><span>Lead Time Median</span><b>5.6 days</b><span class="green"> 0.8 days</span></div><div class="metric"><span>Blockers</span><b class="red">4</b><span class="red"> 1</span></div><div class="metric"><span>Team Throughput</span><b>23.4</b><span>tasks/sprint</span></div></div><div class="grid-2" style="margin-top:14px"><div class="stack"><div class="grid-3"><div class="panel"><div class="panel-head"><h2>Milestone Roadmap</h2></div><div class="panel-body list"><div class="row-between"><span class="green">M1 Foundations</span><span>Mar 18 - Apr 15</span></div><div class="track"><div class="fill" style="--value:100%"></div></div><div class="row-between"><span class="green">M2 Core Capabilities</span><span>Apr 16 - May 15</span></div><div class="track"><div class="fill" style="--value:100%"></div></div><div class="row-between"><span class="yellow">M3 Integrations</span><span>May 16 - Jun 15</span></div><div class="track"><div class="fill" style="--value:72%"></div></div><div class="row-between"><span class="blue">M4 Automation</span><span>Jun 16 - Jun 30</span></div><div class="track"><div class="fill" style="--value:40%"></div></div></div></div><div class="panel"><div class="panel-head"><h2>Tasks by Status</h2></div><div class="panel-body"><div class="ring" style="--p:64;margin:auto"><span><b>66</b>Total</span></div><div class="list"><div class="row-between"><span class="green">Completed</span><b>42</b></div><div class="row-between"><span class="cyan">In Progress</span><b>13</b></div><div class="row-between"><span class="purple">In Review</span><b>6</b></div><div class="row-between"><span class="red">Blocked</span><b>4</b></div></div></div></div><div class="panel"><div class="panel-head"><h2>Burndown Chart</h2></div><div class="panel-body"><div class="diagram">Actual vs ideal burndown  scope bars  May 17</div></div></div></div><div class="panel"><div class="panel-head"><h2>Top Priority Tasks</h2></div><div class="table-wrap"><table><thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Priority</th><th>Owner</th><th>Due Date</th></tr></thead><tbody><tr><td class="task-id">WF-108</td><td>Data retention policy for workflow logs</td><td><span class="badge cyan">In Progress</span></td><td><span class="badge red">P0</span></td><td>Priya S.</td><td>May 20</td></tr><tr><td class="task-id">WF-118</td><td>SAML SSO integration for enterprise tenants</td><td><span class="badge red">Blocked</span></td><td><span class="badge red">P0</span></td><td>David K.</td><td>May 22</td></tr><tr><td class="task-id">WF-105</td><td>Architecture decision record</td><td><span class="badge cyan">In Progress</span></td><td><span class="badge yellow">P1</span></td><td>David K.</td><td>May 25</td></tr></tbody></table></div></div><div class="panel"><div class="panel-head"><h2>Recent Activity</h2></div><div class="panel-body list"><div>Michael Zhang merged !230 Update workflow engine metrics <span class="muted">2h ago</span></div><div>Priya S. created task WF-124 Improve error messaging <span class="muted">4h ago</span></div><div>Jason Lee moved WF-118 to Blocked <span class="muted">6h ago</span></div></div></div></div><aside class="stack"><div class="panel"><div class="panel-head"><h2>Risks & Blockers</h2><span class="badge red">4</span></div><div class="panel-body list"><div class="row-between"><span>SAML SSO integration blocked by IdP metadata mapping</span><span class="badge red">High</span></div><div class="row-between"><span>Workflow engine performance issue under high load</span><span class="badge red">High</span></div><div class="row-between"><span>API rate limit constraints for external integrations</span><span class="badge yellow">Medium</span></div></div></div><div class="panel"><div class="panel-head"><h2>Readiness Gates</h2></div><div class="panel-body list"><div class="row-between"><span>Code Complete</span><span class="green">3 / 3</span></div><div class="row-between"><span>Test Coverage</span><span>78%</span></div><div class="row-between"><span>Security Scan</span><span class="green">Passed</span></div><div class="row-between"><span>Documentation</span><span class="yellow">In Progress</span></div><div class="row-between"><span>UX Review</span><span>Pending</span></div></div></div><div class="panel"><div class="panel-head"><h2>Repository Summary</h2></div><div class="panel-body list"><div class="row-between"><span>Branches</span><b>32</b></div><div class="row-between"><span>Commits (30d)</span><b>146</b></div><div class="row-between"><span>Contributors</span><b>12</b></div><div class="row-between"><span>Code Coverage</span><b>78%</b></div></div></div></aside></div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-layer" id="markdownModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-label="Markdown document viewer">
+      <div class="modal-head"><div class="row"><span class="ico">MD</span><div><h2>Architecture Plan.md</h2></div></div><div class="toolbar"><button class="btn">Open in new tab</button><button class="btn">Download</button><button class="btn primary" id="viewDoc">View</button><button class="btn" id="editDoc">Edit</button><button class="btn icon" data-close-modal></button></div></div>
+      <article class="markdown-body" id="markdownContent">
+        <div><h2>Overview</h2><p>This document outlines the system architecture for the Workflow Extension platform initiative. It is designed to be scalable, secure, and extensible to support future growth.</p><h3>Goals</h3><ul><li>Provide a modular, scalable architecture.</li><li>Ensure high availability and fault tolerance.</li><li>Support real-time collaboration and updates.</li><li>Enable observability and operational excellence.</li></ul><h3>High-Level Architecture</h3><div class="diagram">Web Client  API Gateway  Application Services  Data Layer  PostgreSQL / Redis  Event Bus Kafka</div><h3>Components</h3><ul><li><code>Web Client</code>: React + TypeScript SPA providing the user interface.</li><li><code>API Gateway</code>: Handles routing, auth, rate limiting, and request aggregation.</li><li><code>Event Bus</code>: Asynchronous communication backbone using Kafka.</li></ul></div>
+        <div><h2>Risks</h2><ul><li>High write volume could lead to DB contention.</li><li>Event processing delays may impact real-time updates.</li><li>Third-party service dependencies may affect availability.</li><li>Data migration complexity as schema evolves.</li></ul><h3>Open Questions</h3><ul><li>Do we need multi-region support in Phase 1?</li><li>What is the expected peak event throughput?</li><li>Should we adopt CQRS for read/write separation?</li></ul><h3>Sample API</h3><pre>{
+  "method": "POST",
+  "path": "/api/v1/tasks",
+  "auth": "Bearer &lt;token&gt;",
+  "body": { "title": "Sample Task", "ownerId": "user_123" }
+}</pre></div>
+      </article>
+      <div class="modal-foot"><span class="muted" id="docStatus">v3  Last updated 2h ago  Author Alex Chen</span><div class="toolbar"><button class="btn" id="cancelDoc">Cancel</button><button class="btn primary" id="saveDoc">Save</button></div></div>
+    </div>
+  </div>
+
+  <div class="modal-layer" id="driveModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-label="Drive document viewer">
+      <div class="modal-head"><div><h2>Architecture Plan</h2><p class="muted">Google Drive document  synced 2m ago</p></div><button class="btn icon" data-close-modal></button></div>
+      <div class="markdown-body" style="grid-template-columns:minmax(0,1fr) 280px"><div class="diagram" style="min-height:100%">Sandboxed Drive iframe preview  CSP-locked source</div><aside class="stack"><div class="panel"><div class="panel-head"><h2>Metadata</h2></div><div class="panel-body list"><div class="row-between"><span>Owner</span><b>Alex Chen</b></div><div class="row-between"><span>Access</span><b>Editor</b></div><div class="row-between"><span>Sync</span><span class="badge green">synced</span></div><div class="row-between"><span>Modified</span><b>2h ago</b></div></div></div></aside></div>
+      <div class="modal-foot"><span class="muted">Drive document rendered in a locked viewer frame</span><button class="btn primary" data-close-modal>Done</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Updated</div>
+  <script>
+    const $ = (q, root = document) => root.querySelector(q);
+    const $$ = (q, root = document) => Array.from(root.querySelectorAll(q));
+    const screens = {
+      board: $("#screen-board"),
+      "task-overview": $("#screen-task-overview"),
+      "task-engineering": $("#screen-task-engineering"),
+      "integrations-overview": $("#screen-integrations-overview"),
+      "git-repos": $("#screen-git-repos"),
+      "pull-requests": $("#screen-pull-requests"),
+      "cloud-docs": $("#screen-cloud-docs"),
+      settings: $("#screen-settings"),
+      project: $("#screen-project")
+    };
+    const docs = ["PM Analysis", "Full Description", "Architecture Plan", "Architecture Package", "Coding Plan", "Implementation Result", "Review Notes", "Review Result", "QA Report", "QA Result", "Rollout Plan", "Release Note", "Retrospective"];
+    const prData = [
+      ["#1234", "Add orchestrator core service", "goclaw/orchestrator", "Alex Chen", "OPEN", "Passing", "2h ago"],
+      ["#1231", "State machine refactor", "goclaw/engine", "Priya Patel", "IN_REVIEW", "Running", "4h ago"],
+      ["#1227", "Event schema updates", "goclaw/events", "Jason Lee", "APPROVED", "Passing", "6h ago"],
+      ["#1219", "Board filters UI", "goclaw/web", "Maya Chen", "CHANGES_REQUESTED", "Failed", "1d ago"],
+      ["#1212", "Webhook retry improvements", "goclaw/integrations", "Michael Zhang", "MERGED", "Passing", "2d ago"],
+      ["#1208", "API contract validation", "goclaw/api", "Emma Davis", "DRAFT", "Skipped", "3d ago"],
+      ["#1205", "SAML SSO integration", "goclaw/auth", "David Kim", "OPEN", "Running", "3d ago"],
+      ["#1201", "Permission boundary tests", "goclaw/security", "Sarah Johnson", "IN_REVIEW", "Passing", "4d ago"]
+    ];
+    const statusClass = (value) => {
+      if (["OPEN", "READY"].includes(value)) return "blue";
+      if (["IN_REVIEW", "MERGED"].includes(value)) return "purple";
+      if (["APPROVED", "Passing", "synced"].includes(value)) return "green";
+      if (["Running", "Skipped", "stale"].includes(value)) return "yellow";
+      if (["CHANGES_REQUESTED", "Failed", "error"].includes(value)) return "red";
+      return "";
+    };
+    function showScreen(key) {
+      Object.values(screens).forEach((el) => el.classList.remove("active"));
+      screens[key]?.classList.add("active");
+      $$(".nav button").forEach((button) => button.classList.toggle("active", button.dataset.nav === key || (key.startsWith("integrations") && button.dataset.nav === "integrations-overview") || (key.startsWith("task") && button.dataset.nav === "task-overview")));
+    }
+    function toast(message) {
+      const el = $("#toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    $$("[data-nav]").forEach((el) => el.addEventListener("click", () => showScreen(el.dataset.nav)));
+    $("#docList").innerHTML = docs.map((doc, index) => `<button class="line-item" data-open-modal="markdown"><span class="ico">MD</span><div><strong>${doc}</strong><div class="muted">Updated ${index < 2 ? "1d" : index < 6 ? "12h" : "2h"} ago</div></div><span></span></button>`).join("");
+    $("#cloudDocGrid").innerHTML = docs.slice(0, 8).map((doc, index) => `<button class="doc-card" data-open-modal="drive"><div class="thumb">${index % 3 === 0 ? "DOC" : index % 3 === 1 ? "SHEET" : "SLIDE"}</div><strong>${doc}</strong><span class="badge ${index === 7 ? "yellow" : "green"}">${index === 7 ? "stale" : "synced"}</span><span class="muted">Owner ${["Alex Chen", "Jason Kim", "Priya Shah", "Nina Davis"][index % 4]}  ${index + 1}h ago</span></button>`).join("");
+    $("#prRows").innerHTML = prData.map((row) => `<tr><td class="task-id">${row[0]}</td><td>${row[1]} </td><td>${row[2]}<div class="task-id">main</div></td><td>${row[3]}</td><td><span class="mini-avatar">AC</span><span class="mini-avatar">PP</span><span class="mini-avatar">+2</span></td><td><span class="badge ${statusClass(row[4])}">${row[4]}</span></td><td><span class="badge ${statusClass(row[5])}">${row[5]}</span></td><td>${row[6]}</td></tr>`).join("");
+    const modals = { markdown: $("#markdownModal"), drive: $("#driveModal") };
+    document.addEventListener("click", (event) => {
+      const open = event.target.closest("[data-open-modal]");
+      const close = event.target.closest("[data-close-modal]");
+      if (open) modals[open.dataset.openModal]?.classList.add("open");
+      if (close) close.closest(".modal-layer")?.classList.remove("open");
+    });
+    let dragged = null;
+    $$(".task-card").forEach((card) => {
+      card.addEventListener("dragstart", () => { dragged = card; card.classList.add("dragging"); });
+      card.addEventListener("dragend", () => { card.classList.remove("dragging"); dragged = null; });
+    });
+    $$(".cards").forEach((list) => {
+      list.addEventListener("dragover", (event) => event.preventDefault());
+      list.addEventListener("drop", () => {
+        if (dragged) {
+          list.appendChild(dragged);
+          toast("Subtask moved. Human gate approval still required before parent aggregation.");
+        }
+      });
+    });
+    $("#blockedOnly").addEventListener("click", () => {
+      document.body.classList.toggle("blocked-filter");
+      $$(".column").forEach((col) => col.style.display = document.body.classList.contains("blocked-filter") && col.dataset.status !== "blocked" ? "none" : "");
+      toast(document.body.classList.contains("blocked-filter") ? "Showing blocked engineering subtasks" : "All workflow statuses visible");
+    });
+    $("#editDoc").addEventListener("click", () => {
+      $("#markdownContent").innerHTML = '<textarea style="width:100%;height:100%;min-height:520px;resize:none"># Architecture Plan\\n\\n## Overview\\nThe orchestrator coordinates parent task aggregation, engineering subtask transitions, agent activity, and repository enrichment.\\n\\n## Risks\\n- DB contention under high write volume\\n- Third-party dependency availability\\n\\n```ts\\ntransition(WF-108, IN_PROGRESS)\\naggregate(parent: WF-104, progress: 68)\\n```</textarea>';
+      $("#docStatus").textContent = "Editing raw markdown - unsaved changes";
+      toast("Edit mode enabled");
+    });
+    $("#viewDoc").addEventListener("click", () => {
+      $("#markdownContent").innerHTML = '<div><h2>Overview</h2><p>This document outlines the system architecture for the Workflow Extension platform initiative. It is designed to be scalable, secure, and extensible to support future growth.</p><h3>Goals</h3><ul><li>Provide a modular, scalable architecture.</li><li>Ensure high availability and fault tolerance.</li><li>Support real-time collaboration and updates.</li><li>Enable observability and operational excellence.</li></ul><h3>High-Level Architecture</h3><div class="diagram">Web Client - API Gateway - Application Services - Data Layer - PostgreSQL / Redis - Event Bus Kafka</div></div><div><h2>Risks</h2><ul><li>High write volume could lead to DB contention.</li><li>Event processing delays may impact real-time updates.</li><li>Third-party service dependencies may affect availability.</li></ul><h3>Sample API</h3><pre>{\\n  "method": "POST",\\n  "path": "/api/v1/tasks",\\n  "body": { "title": "Sample Task" }\\n}</pre></div>';
+      $("#docStatus").textContent = "v3 - Last updated 2h ago - Author Alex Chen";
+      toast("Rendered markdown view restored");
+    });
+    $("#saveDoc").addEventListener("click", () => {
+      $("#docStatus").textContent = "v4 - Saved just now - Author Alex Chen";
+      toast("Architecture Plan.md saved");
+    });
+    $("#cancelDoc").addEventListener("click", () => $("#markdownModal").classList.remove("open"));
+    $("#driveDisconnect").addEventListener("click", () => {
+      $("#driveState").textContent = "Disconnected";
+      $("#driveState").className = "badge red";
+      toast("Google Drive disconnected. Cloud documents marked stale.");
+    });
+    $$(".gate").forEach((button) => button.addEventListener("click", () => toast(`${button.textContent} recorded. Aggregator will update parent status.`)));
+    $("#globalSearch").addEventListener("input", (event) => {
+      const query = event.target.value.toLowerCase();
+      $$(".task-card").forEach((card) => card.style.display = card.textContent.toLowerCase().includes(query) ? "" : "none");
+    });
+  </script>
+</body>
+</html>

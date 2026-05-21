@@ -22,7 +22,7 @@ export function TeamDetailPage({ teamId, onBack }: TeamDetailPageProps) {
   const { t } = useTranslation("teams");
   const {
     getTeam, getTeamTasks, getTeamScopes, addMember, removeMember, deleteTeam,
-    getTaskDetail, getTaskLight, deleteTask, deleteTasksBulk, addTaskComment, updateTeam,
+    getTaskDetail, getTaskLight, deleteTask, deleteTasksBulk, addTaskComment, updateTeam, createTask,
   } = useTeams();
 
   // Wrap addTaskComment to match (teamId, taskId, content) signature expected by UI components.
@@ -100,7 +100,7 @@ export function TeamDetailPage({ teamId, onBack }: TeamDetailPageProps) {
   const isTeamV2 = (settings.version ?? 1) >= 2;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex flex-col md:h-full">
       <BoardHeader
         team={team}
         members={members}
@@ -122,6 +122,7 @@ export function TeamDetailPage({ teamId, onBack }: TeamDetailPageProps) {
         deleteTask={deleteTask}
         deleteTasksBulk={deleteTasksBulk}
         addTaskComment={handleAddComment}
+        createTask={createTask}
         onWorkspace={() => setWorkspaceOpen(true)}
       />
 

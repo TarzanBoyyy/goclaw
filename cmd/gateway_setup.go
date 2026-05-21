@@ -19,6 +19,8 @@ import (
 	"github.com/nextlevelbuilder/goclaw/internal/providers"
 	"github.com/nextlevelbuilder/goclaw/internal/sandbox"
 	"github.com/nextlevelbuilder/goclaw/internal/edition"
+	"github.com/nextlevelbuilder/goclaw/internal/engineering"
+	gh "github.com/nextlevelbuilder/goclaw/internal/integrations/github"
 	"github.com/nextlevelbuilder/goclaw/internal/skills"
 	"github.com/nextlevelbuilder/goclaw/internal/store"
 	"github.com/nextlevelbuilder/goclaw/internal/store/pg"
@@ -333,6 +335,21 @@ func wireTracingAndCron(
 				slog.Info("snapshot backfill complete", "hours", count)
 			}
 		}()
+	}
+
+	// Start GitHub enrichment refresher (5-min background tick)
+	if stores.DB != nil && stores.ConfigSecrets != nil {
+		engStore := engineering.NewStore(stores.DB)
+		clientFactory := func(tenantID uuid.UUID) (*gh.Client, error) {
+			pat, err := gh.GetPAT(context.Background(), tenantID)
+			if err != nil {
+				return nil, err
+			}
+			return gh.NewClient(pat), nil
+		}
+		refresher := gh.NewRefresher(engStore, clientFactory)
+		go refresher.Start(context.Background())
+		slog.Info("engineering GitHub enrichment refresher started")
 	}
 
 	// Wire cron config from config.json

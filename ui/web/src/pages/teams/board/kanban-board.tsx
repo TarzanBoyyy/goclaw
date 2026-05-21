@@ -27,7 +27,7 @@ export const KanbanBoard = memo(function KanbanBoard({ tasks, isTeamV2, groupBy,
 
   return (
     <div
-      className="flex h-full gap-3 overflow-x-auto overscroll-contain p-4 scroll-smooth snap-x snap-mandatory rounded-lg"
+      className="flex min-h-[420px] gap-3 overflow-x-auto overscroll-contain p-4 scroll-smooth snap-x snap-mandatory rounded-lg md:h-full"
       style={{
         backgroundImage: "radial-gradient(circle, var(--color-border) 1px, transparent 1px)",
         backgroundSize: "24px 24px",

@@ -10,7 +10,7 @@ import (
 // Requests matching these are never served by the main SPA handler.
 var apiPrefixes = []string{"/v1/", "/ws", "/health", "/mcp/", "/engineering", "/engineering/"}
 
-const cspHeader = "default-src 'self'; frame-src https://docs.google.com https://drive.google.com"
+const cspHeader = "default-src 'self'; script-src 'self' https://apis.google.com; frame-src https://docs.google.com https://drive.google.com"
 
 // Handler returns an http.Handler that serves the embedded SPA.
 // Returns nil if no assets are embedded (built without embedui tag).

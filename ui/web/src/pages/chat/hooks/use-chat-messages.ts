@@ -62,7 +62,7 @@ export function useChatMessages(sessionKey: string, agentId: string) {
   }, [sessionKey, updateSessionMessages]);
 
   // Team task handling (extracted hook)
-  const { teamTasks, setTeamTasks } = useChatTeamTasks(addLocalMessage);
+  const { teamTasks, setTeamTasks, allTasks, teamId } = useChatTeamTasks(addLocalMessage);
 
   // When transitioning from empty to a new session key (new-chat send flow),
   // skip the next loadHistory() call. The optimistic user message is already
@@ -317,6 +317,6 @@ export function useChatMessages(sessionKey: string, agentId: string) {
 
   return {
     messages, streamText, thinkingText, toolStream, isRunning, isBusy,
-    loading, activity, blockReplies, teamTasks, expectRun, loadHistory, addLocalMessage,
+    loading, activity, blockReplies, teamTasks, allTasks, teamId, expectRun, loadHistory, addLocalMessage,
   };
 }

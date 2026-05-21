@@ -77,6 +77,12 @@ type HookStore interface {
 	// Caller must pre-truncate Error to 256 chars and encrypt ErrorDetail.
 	WriteExecution(ctx context.Context, exec HookExecution) error
 
+	// ListExecutions returns the most recent executions for a hook, ordered
+	// by created_at DESC. limit is capped at 100 by the caller. cursor is an
+	// opaque created_at timestamp string for keyset pagination; pass "" for
+	// the first page.
+	ListExecutions(ctx context.Context, hookID uuid.UUID, limit int, cursor string) ([]HookExecution, string, error)
+
 	// SetHookAgents replaces all junction rows for hookID with the given agentIDs.
 	SetHookAgents(ctx context.Context, hookID uuid.UUID, agentIDs []uuid.UUID) error
 

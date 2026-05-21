@@ -90,6 +90,18 @@ export const engineeringApi = {
     return http.delete(taskPath(taskId, `/repo-links/${encodeURIComponent(repoLinkId)}`));
   },
 
+  refreshRepoLink(http: HttpClient, taskId: string, repoLinkId: string): Promise<{ status: string }> {
+    return http.post(taskPath(taskId, `/repo-links/${encodeURIComponent(repoLinkId)}/refresh`), {});
+  },
+
+  addDocument(http: HttpClient, taskId: string, input: Partial<EngineeringDocument> & { driveFileId?: string }): Promise<EngineeringDocument> {
+    return http.post(taskPath(taskId, "/documents"), input);
+  },
+
+  refreshDriveDoc(http: HttpClient, taskId: string, documentId: string): Promise<{ status: string }> {
+    return http.post(taskPath(taskId, `/documents/${encodeURIComponent(documentId)}/refresh`), {});
+  },
+
   getProgress(http: HttpClient, taskId: string): Promise<EngineeringProgressSnapshot> {
     return http.get(taskPath(taskId, "/progress"));
   },

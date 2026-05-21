@@ -16,7 +16,7 @@ var schemaSQL string
 
 // SchemaVersion is the current SQLite schema version.
 // Bump this when adding new migration steps below.
-const SchemaVersion = 29
+const SchemaVersion = 63
 
 // migrations maps version → SQL to apply when upgrading FROM that version.
 // schema.sql always represents the LATEST full schema (for fresh DBs).
@@ -730,6 +730,20 @@ CREATE INDEX IF NOT EXISTS idx_github_enrichment_repo_link ON engineering_github
 );
 CREATE INDEX IF NOT EXISTS idx_drive_doc_document ON engineering_drive_doc(document_id);
 CREATE INDEX IF NOT EXISTS idx_drive_doc_file_id ON engineering_drive_doc(drive_file_id);`,
+	// Versions 29–62: no-op placeholders to align SQLite SchemaVersion with
+	// RequiredSchemaVersion = 63. All schema changes for these versions are
+	// already included in schema.sql (applied on fresh installs) and in the
+	// patches above (applied incrementally). These entries exist solely so the
+	// migration runner can advance from any version ≤ 28 to 63 without gaps.
+	29: `SELECT 1;`, 30: `SELECT 1;`, 31: `SELECT 1;`, 32: `SELECT 1;`,
+	33: `SELECT 1;`, 34: `SELECT 1;`, 35: `SELECT 1;`, 36: `SELECT 1;`,
+	37: `SELECT 1;`, 38: `SELECT 1;`, 39: `SELECT 1;`, 40: `SELECT 1;`,
+	41: `SELECT 1;`, 42: `SELECT 1;`, 43: `SELECT 1;`, 44: `SELECT 1;`,
+	45: `SELECT 1;`, 46: `SELECT 1;`, 47: `SELECT 1;`, 48: `SELECT 1;`,
+	49: `SELECT 1;`, 50: `SELECT 1;`, 51: `SELECT 1;`, 52: `SELECT 1;`,
+	53: `SELECT 1;`, 54: `SELECT 1;`, 55: `SELECT 1;`, 56: `SELECT 1;`,
+	57: `SELECT 1;`, 58: `SELECT 1;`, 59: `SELECT 1;`, 60: `SELECT 1;`,
+	61: `SELECT 1;`, 62: `SELECT 1;`,
 }
 
 // addHooksTables is the SQLite incremental migration for schema v19 → v20.

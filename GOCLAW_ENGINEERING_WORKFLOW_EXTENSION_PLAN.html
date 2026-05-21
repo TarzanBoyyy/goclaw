@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" style="--rec-label: '★ Recommended'">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>GoClaw Engineering Workflow Extension Plan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#FAFAF7;--surface:#FFFFFF;--surface-2:#F5F5F0;--surface-3:#EFEEE8;
+      --text:#1A1A1A;--text-muted:#4A4A45;--text-subtle:#6B6B66;
+      --accent:#D97757;--accent-hover:#C56843;--accent-soft:#FBEEE6;
+      --accent-border:#F0D5C4;--accent-strong:#A85533;
+      --border:#E5E4DC;--border-strong:#CDCDC4;
+      --code-bg:#F5F2EC;--code-text:#2A2A2A;
+      --info:#2563EB;--info-soft:#EFF6FF;--info-border:#BFDBFE;
+      --warn:#B45309;--warn-soft:#FFFBEB;--warn-border:#FDE68A;
+      --danger:#B91C1C;--danger-soft:#FEF2F2;--danger-border:#FECACA;
+      --success:#047857;--success-soft:#ECFDF5;--success-border:#A7F3D0;
+      --decision:#6D28D9;--decision-soft:#F5F3FF;--decision-border:#DDD6FE;
+      --shadow-sm:0 1px 2px rgba(20,14,8,.04);
+      --shadow:0 1px 2px rgba(20,14,8,.04),0 4px 12px rgba(20,14,8,.06);
+      --shadow-lg:0 8px 24px rgba(20,14,8,.10);
+      --radius:12px;--radius-sm:8px;--radius-lg:16px;
+      --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+      --font-mono:'JetBrains Mono','SF Mono',Menlo,Consolas,monospace;
+      --z-progress:200;--z-topbar:100;--z-drawer:300;--z-backdrop:250;
+    }
+    [data-theme="dark"] {
+      --bg:#1A1714;--surface:#221E1A;--surface-2:#2A2520;--surface-3:#322C26;
+      --text:#F5F0E8;--text-muted:#C8C0B6;--text-subtle:#9A938A;
+      --accent:#E89572;--accent-hover:#F2A87F;--accent-soft:#3A2A22;
+      --accent-border:#5A3D2E;--accent-strong:#F5B493;
+      --border:#2E2924;--border-strong:#463F38;
+      --code-bg:#1E1B17;--code-text:#E8E2D8;
+      --info:#93C5FD;--info-soft:#1E2A3D;--info-border:#2A4365;
+      --warn:#FBBF24;--warn-soft:#332817;--warn-border:#5C4520;
+      --danger:#FCA5A5;--danger-soft:#3A1F1F;--danger-border:#5C2A2A;
+      --success:#6EE7B7;--success-soft:#1A3329;--success-border:#1F5C45;
+      --decision:#C4B5FD;--decision-soft:#2A1F40;--decision-border:#4A3870;
+      --shadow-sm:0 1px 2px rgba(0,0,0,.25);
+      --shadow:0 1px 2px rgba(0,0,0,.25),0 4px 12px rgba(0,0,0,.35);
+      --shadow-lg:0 8px 24px rgba(0,0,0,.45);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:80px}
+    body{margin:0;font-family:var(--font-sans);background:var(--bg);color:var(--text);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased;transition:background-color .2s,color .2s}
+    ::selection{background:var(--accent-soft);color:var(--accent-strong)}
+    .skip-link{position:absolute;top:-100px;left:8px;padding:10px 16px;background:var(--accent);color:#fff;text-decoration:none;border-radius:var(--radius-sm);font-weight:500;z-index:1000;transition:top .15s}
+    .skip-link:focus{top:8px}
+    .icon-sprite{position:absolute;width:0;height:0;overflow:hidden}
+    .icon{display:inline-block;flex-shrink:0;vertical-align:middle;stroke:currentColor;fill:none}
+    .scroll-progress{position:fixed;top:0;left:0;height:2px;width:0;background:var(--accent);z-index:var(--z-progress);transition:width .05s linear}
+    .topbar{position:sticky;top:0;z-index:var(--z-topbar);background:rgba(250,250,247,.85);backdrop-filter:saturate(180%) blur(12px);-webkit-backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--border)}
+    [data-theme="dark"] .topbar{background:rgba(26,23,20,.85)}
+    .topbar-inner{max-width:1280px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--text);font-size:14px}
+    .brand-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);animation:brand-pulse 2.8s ease-in-out infinite}
+    @keyframes brand-pulse{0%,100%{box-shadow:0 0 0 4px var(--accent-soft)}50%{box-shadow:0 0 0 7px transparent}}
+    .topbar-actions{display:flex;gap:6px;align-items:center}
+    .icon-btn{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);border-radius:var(--radius-sm);cursor:pointer;transition:color .15s,border-color .15s,background-color .15s;padding:0}
+    .icon-btn .icon{width:18px;height:18px;stroke-width:2}
+    .layout{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:260px 1fr;gap:48px;padding:32px 24px 96px}
+    .content{min-width:0}
+    .toc{position:sticky;top:80px;align-self:start;max-height:calc(100vh - 100px);overflow-y:auto;padding-right:8px}
+    .toc::-webkit-scrollbar{width:6px}
+    .toc::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
+    .toc-head{display:flex;align-items:center;justify-content:space-between;padding:0 12px 12px}
+    .toc-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-subtle);margin:0}
+    .toc-close{display:none}
+    .toc-nav{display:flex;flex-direction:column;gap:2px}
+    .toc-nav a{display:flex;align-items:center;min-height:36px;padding:8px 14px;color:var(--text-muted);text-decoration:none;font-size:13.5px;border-left:2px solid transparent;border-radius:0 var(--radius-sm) var(--radius-sm) 0;transition:color .15s,background-color .15s,border-color .15s;line-height:1.4}
+    .toc-nav a.active{color:var(--accent);border-left-color:var(--accent);background:var(--accent-soft);font-weight:500}
+    .toc-nav a.lvl-3{padding-left:26px;font-size:12.5px}
+    .toc-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:var(--z-backdrop);opacity:0;transition:opacity .2s}
+    .doc-header{margin-bottom:40px;padding-bottom:24px;border-bottom:1px solid var(--border)}
+    .doc-eyebrow{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:var(--accent-soft);color:var(--accent-strong);border:1px solid var(--accent-border);border-radius:999px;font-size:12px;font-weight:500;letter-spacing:.04em;margin-bottom:16px}
+    .doc-title{font-size:clamp(28px,3vw + 16px,40px);font-weight:700;line-height:1.15;letter-spacing:-.02em;margin:0 0 12px;color:var(--text);text-wrap:balance}
+    .doc-subtitle{font-size:clamp(15px,.6vw + 13px,18px);color:var(--text-muted);line-height:1.55;margin:0 0 20px;max-width:75ch;text-wrap:pretty}
+    .doc-meta{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--text-subtle)}
+    .doc-meta-item{display:inline-flex;align-items:center;gap:6px}
+    .doc-meta .icon{width:14px;height:14px;stroke-width:2}
+    .content h1,.content h2,.content h3,.content h4{color:var(--text);line-height:1.3;letter-spacing:-.01em;scroll-margin-top:80px;text-wrap:balance}
+    .content h2{font-size:26px;font-weight:600;margin:56px 0 16px;padding-top:8px;position:relative}
+    .content h3{font-size:19px;font-weight:600;margin:36px 0 12px;position:relative}
+    .content h4{font-size:13px;font-weight:600;margin:24px 0 8px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
+    .content>p,.content>ul,.content>ol,.content>blockquote{max-width:75ch}
+    .content p{margin:0 0 16px;text-wrap:pretty;overflow-wrap:anywhere}
+    .content a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-border)}
+    .content ul,.content ol{padding-left:24px;margin:0 0 16px}
+    .content li{margin:4px 0}
+    .content strong{color:var(--text);font-weight:600}
+    .content hr{border:none;border-top:1px solid var(--border);margin:40px 0}
+    .anchor{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-left:6px;color:var(--text-subtle);opacity:0;transform:translateY(-1px);transition:opacity .15s,color .15s;border-bottom:none!important;border-radius:var(--radius-sm)}
+    .anchor .icon{width:14px;height:14px;stroke-width:2}
+    .content code{font-family:var(--font-mono);background:var(--code-bg);padding:2px 6px;border-radius:4px;font-size:.88em;color:var(--code-text);border:1px solid var(--border);overflow-wrap:anywhere}
+    .content pre{background:var(--code-bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;overflow-x:auto;font-size:13.5px;line-height:1.6;margin:16px 0;position:relative}
+    .content pre code{background:none;padding:0;border:none;color:var(--code-text);font-size:inherit}
+    .copy-btn{position:absolute;top:8px;right:8px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text-subtle);opacity:0;transition:opacity .15s,color .15s,border-color .15s;padding:0}
+    .copy-btn .icon{width:14px;height:14px;stroke-width:2}
+    .copy-btn.copied{color:var(--success);border-color:var(--success-border);opacity:1}
+    .timeline{display:flex;flex-direction:column;gap:8px;margin:24px 0;position:relative}
+    .timeline::before{content:"";position:absolute;left:19px;top:20px;bottom:20px;width:2px;background:linear-gradient(180deg,var(--accent-border),var(--border))}
+    .step{display:grid;grid-template-columns:40px 1fr;gap:16px;align-items:start;padding:16px 4px;position:relative;border-radius:var(--radius);transition:background-color .15s}
+    .step-num{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:2px solid var(--accent);color:var(--accent);border-radius:50%;font-weight:600;font-size:14px;flex-shrink:0;box-shadow:var(--shadow-sm);position:relative;z-index:1;transition:background-color .15s,color .15s,transform .15s}
+    .step.done .step-num{background:var(--accent);color:#fff}
+    .step-body{padding-top:6px;min-width:0}
+    .step-body h3{margin:0 0 6px;font-size:16px;font-weight:600}
+    .step-body p{margin:0 0 8px;color:var(--text-muted);font-size:14.5px;max-width:75ch}
+    .step-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .tag{display:inline-block;padding:2px 8px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;font-size:11.5px;color:var(--text-muted);font-family:var(--font-mono)}
+    .callout{display:grid;grid-template-columns:24px 1fr;gap:14px;padding:14px 18px;border-radius:var(--radius);border:1px solid;margin:20px 0;font-size:14.5px;line-height:1.6;max-width:75ch}
+    .callout-icon{width:20px;height:20px;margin-top:2px;stroke-width:2}
+    .callout-body{min-width:0}
+    .callout-title{font-weight:600;margin:0 0 4px;font-size:14px}
+    .callout-body p:last-child{margin-bottom:0}
+    .callout-info{background:var(--info-soft);border-color:var(--info-border);color:var(--text)}
+    .callout-info .callout-title,.callout-info .callout-icon{color:var(--info)}
+    .callout-warn{background:var(--warn-soft);border-color:var(--warn-border);color:var(--text)}
+    .callout-warn .callout-title,.callout-warn .callout-icon{color:var(--warn)}
+    .callout-danger{background:var(--danger-soft);border-color:var(--danger-border);color:var(--text)}
+    .callout-danger .callout-title,.callout-danger .callout-icon{color:var(--danger)}
+    .callout-success{background:var(--success-soft);border-color:var(--success-border);color:var(--text)}
+    .callout-success .callout-title,.callout-success .callout-icon{color:var(--success)}
+    .callout-decision{background:var(--decision-soft);border-color:var(--decision-border);color:var(--text)}
+    .callout-decision .callout-title,.callout-decision .callout-icon{color:var(--decision)}
+    .callout-tip{background:var(--accent-soft);border-color:var(--accent-border);color:var(--text)}
+    .callout-tip .callout-title,.callout-tip .callout-icon{color:var(--accent-strong)}
+    .highlight{background:linear-gradient(135deg,var(--accent-soft),var(--surface-2));border-left:4px solid var(--accent);padding:18px 22px;border-radius:0 var(--radius) var(--radius) 0;margin:24px 0;font-size:16px;line-height:1.65;max-width:75ch}
+    .highlight-label{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--accent-strong);margin-bottom:6px}
+    .diagram{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin:24px 0;box-shadow:var(--shadow-sm);overflow-x:auto}
+    .diagram-caption{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);font-size:13px;color:var(--text-subtle);text-align:center}
+    .mermaid{text-align:center;min-height:80px}
+    .mermaid svg{max-width:100%;height:auto}
+    .mermaid:not([data-processed]){opacity:.4;font-family:var(--font-mono);font-size:12px;color:var(--text-subtle);white-space:pre-wrap;text-align:left}
+    .proscons{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+    .proscons-col{padding:16px 20px;border-radius:var(--radius);border:1px solid}
+    .proscons-col h4{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:8px}
+    .proscons-col ul{margin:0;padding-left:18px}
+    .proscons-col li{margin:6px 0}
+    .pros{background:var(--success-soft);border-color:var(--success-border)}
+    .pros h4{color:var(--success)}
+    .cons{background:var(--danger-soft);border-color:var(--danger-border)}
+    .cons h4{color:var(--danger)}
+    .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:24px 0}
+    .compare-card{padding:18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);transition:border-color .18s,box-shadow .18s;position:relative}
+    .compare-card.recommended{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+    .compare-card.recommended::before{content:var(--rec-label,"★ Recommended");position:absolute;top:-10px;right:14px;background:var(--accent);color:#fff;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:600}
+    .compare-card h4{margin:0 0 8px;font-size:15px;color:var(--text);text-transform:none;letter-spacing:normal}
+    .compare-card p{margin:0;color:var(--text-muted);font-size:14px}
+    details.collapsible{border:1px solid var(--border);border-radius:var(--radius);margin:16px 0;background:var(--surface);overflow:hidden}
+    details.collapsible[open]{box-shadow:var(--shadow-sm)}
+    details.collapsible>summary{cursor:pointer;padding:14px 18px;font-weight:500;color:var(--text);list-style:none;display:flex;align-items:center;gap:10px;user-select:none;transition:background .15s;min-height:44px}
+    details.collapsible>summary::-webkit-details-marker{display:none}
+    details.collapsible>summary::before{content:"›";display:inline-block;transition:transform .18s;color:var(--accent);font-size:18px;font-weight:700}
+    details.collapsible[open]>summary::before{transform:rotate(90deg)}
+    .collapsible-body{padding:4px 18px 18px;border-top:1px solid var(--border)}
+    .collapsible-body>*:first-child{margin-top:12px}
+    .table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--border);max-width:100%}
+    .content table{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface);margin:0}
+    .content>table{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin:20px 0;display:block;overflow-x:auto}
+    .content th{background:var(--surface-2);color:var(--text);font-weight:600;text-align:left;padding:12px 14px;border-bottom:1px solid var(--border);font-size:13px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+    .content td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--text-muted);vertical-align:top}
+    .content tr:last-child td{border-bottom:none}
+    .content .task-list-item{list-style:none;margin-left:-22px}
+    .content .task-list-item-checkbox{margin-right:8px;vertical-align:-2px;accent-color:var(--accent)}
+    .doc-footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--border);font-size:13px;color:var(--text-subtle);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+    .doc-footer a{color:var(--accent);text-decoration:none}
+    *:focus{outline:none}
+    *:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--radius-sm)}
+    @media(hover:hover){
+      .icon-btn:hover{color:var(--accent);border-color:var(--accent-border);background:var(--accent-soft)}
+      .toc-nav a:hover{color:var(--accent);background:var(--accent-soft)}
+      .content a:hover{color:var(--accent-hover);border-bottom-color:var(--accent)}
+      .compare-card:hover{border-color:var(--accent-border);box-shadow:var(--shadow)}
+      .content tr:hover td{background:var(--surface-2)}
+      details.collapsible>summary:hover{background:var(--surface-2)}
+      .step:hover{background:var(--surface-2)}
+      .step:hover .step-num{transform:scale(1.05)}
+      .anchor:hover{color:var(--accent)}
+      .content h2:hover .anchor,.content h3:hover .anchor{opacity:1}
+      .content pre:hover .copy-btn{opacity:1}
+    }
+    @media(hover:none){.copy-btn{opacity:.6}.anchor{opacity:.4}}
+    @media(max-width:900px){
+      .layout{grid-template-columns:1fr;gap:16px;padding:20px 16px 80px}
+      .topbar-inner{padding:8px 12px}
+      .toc-mobile-trigger{display:inline-flex!important}
+      .toc{position:fixed;top:0;left:0;width:min(300px,82vw);height:100dvh;max-height:100dvh;background:var(--surface);z-index:var(--z-drawer);padding:16px 8px 24px 16px;box-shadow:var(--shadow-lg);transform:translateX(-105%);transition:transform .25s ease}
+      .toc-head{padding:4px 4px 12px 8px}
+      .toc-close{display:inline-flex!important;width:36px;height:36px;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);color:var(--text-muted);cursor:pointer;padding:0}
+      .toc-close .icon{width:18px;height:18px;stroke-width:2}
+      body.toc-open .toc{transform:translateX(0)}
+      body.toc-open .toc-backdrop{display:block;opacity:1;pointer-events:auto}
+      .toc-backdrop{display:block;opacity:0;pointer-events:none}
+      body.toc-open{overflow:hidden}
+      .proscons{grid-template-columns:1fr}
+    }
+    @media(min-width:901px){.toc-mobile-trigger{display:none!important}}
+    @media print{
+      .topbar,.toc,.toc-backdrop,.icon-btn,.copy-btn,.anchor,.scroll-progress{display:none!important}
+      .layout{grid-template-columns:1fr;padding:0;max-width:100%}
+      body{background:#fff;color:#000}
+    }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+    <symbol id="i-danger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></symbol>
+    <symbol id="i-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
+    <symbol id="i-decision" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-tip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14a5 5 0 1 0-6.18 0 4 4 0 0 1 1.59 2h2.99a4 4 0 0 1 1.6-2Z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <button class="icon-btn toc-mobile-trigger" id="toc-toggle" onclick="openToc()" aria-label="Contents" title="Contents">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Plan</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" onclick="window.print()" title="Print / Save PDF" aria-label="Print / Save PDF">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-printer"/></svg>
+        </button>
+        <button class="icon-btn" id="theme-toggle" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle theme">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use id="theme-icon-use" href="#i-moon"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="toc-backdrop" onclick="closeToc()" aria-hidden="true"></div>
+
+  <div class="layout">
+    <aside class="toc" id="toc" aria-label="Contents">
+      <div class="toc-head">
+        <p class="toc-title">Contents</p>
+        <button class="toc-close" onclick="closeToc()" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <nav class="toc-nav" id="toc-nav">
+        <a href="#executive-summary" class="lvl-2">1. Executive Summary</a>
+        <a href="#code-inspection" class="lvl-2">2. Code Inspection</a>
+        <a href="#current-architecture" class="lvl-2">3. Current Architecture</a>
+        <a href="#database-design" class="lvl-2">4. Database Design</a>
+        <a href="#subtask-status-model" class="lvl-2">5. Subtask Status Model</a>
+        <a href="#aggregation-design" class="lvl-2">6. Aggregation Design</a>
+        <a href="#service-design" class="lvl-2">7. Service Design</a>
+        <a href="#api-design" class="lvl-2">8. API Design</a>
+        <a href="#frontend-ui" class="lvl-2">9. Frontend UI</a>
+        <a href="#markdown-modal" class="lvl-2">10. Markdown Modal</a>
+        <a href="#agent-permissions" class="lvl-2">11. Agent Permissions</a>
+        <a href="#migration" class="lvl-2">12. Migration</a>
+        <a href="#backward-compatibility" class="lvl-2">13. Backward Compatibility</a>
+        <a href="#risk-analysis" class="lvl-2">14. Risk Analysis</a>
+        <a href="#task-breakdown" class="lvl-2">15. Task Breakdown</a>
+        <a href="#testing-strategy" class="lvl-2">16. Testing Strategy</a>
+        <a href="#acceptance-criteria" class="lvl-2">17. Acceptance Criteria</a>
+      </nav>
+    </aside>
+
+    <main class="content" id="main">
+      <header class="doc-header">
+        <span class="doc-eyebrow">PLAN</span>
+        <h1 class="doc-title">GoClaw Engineering Workflow Extension Plan</h1>
+        <p class="doc-subtitle">Normalized engineering subtask system extending GoClaw with 7 new DB tables, aggregator-driven parent status, and a dedicated kanban UI — fully backward compatible with existing task behavior.</p>
+        <div class="doc-meta">
+          <span class="doc-meta-item">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg>
+            GOCLAW_ENGINEERING_WORKFLOW_EXTENSION_PLAN.md
+          </span>
+          <span class="doc-meta-item">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg>
+            2026-05-18
+          </span>
+          <span class="doc-meta-item">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg>
+            ~25 min read
+          </span>
+        </div>
+      </header>
+
+      <h2 id="executive-summary">1. Executive Summary</h2>
+      <p>This plan defines a production-ready engineering workflow extension for GoClaw. It introduces a dedicated subtask system, engineering-specific documents and comments, repository linkage, agent activity tracking, and progress aggregation — while preserving full compatibility with the existing task architecture.</p>
+
+      <div class="highlight">
+        <span class="highlight-label">Key point</span>
+        <p><strong>One rule above all:</strong> <code>EngineeringTaskStatusAggregator</code> in <code>internal/engineering/aggregator.go</code> is the <em>sole</em> authority for updating <code>team_tasks.status</code> on engineering-enabled tasks. No agent, handler, or tool may bypass it.</p>
+      </div>
+
+      <p>The implementation is phased across 9 phases (~18-25 days total):</p>
+      <div class="timeline">
+        <article class="step"><div class="step-num">1</div><div class="step-body"><h3>DB Migrations + Store Interfaces</h3><p>Create 7 new tables in migration <code>000062</code>. Update both PostgreSQL and SQLite. Define persistence interfaces in <code>internal/engineering/</code>.</p><div class="step-tags"><span class="tag">~2-3 days</span><span class="tag">backend</span><span class="tag">schema</span></div></div></article>
+        <article class="step"><div class="step-num">2</div><div class="step-body"><h3>Internal Services</h3><p>Implement <code>EngineeringTaskStatusAggregator</code>, <code>SubtaskService</code>, <code>DocumentService</code>, and 6 other services in <code>internal/engineering/</code>.</p><div class="step-tags"><span class="tag">~3-4 days</span><span class="tag">backend</span></div></div></article>
+        <article class="step"><div class="step-num">3</div><div class="step-body"><h3>HTTP API Handlers</h3><p>Create <code>internal/http/engineering.go</code> with routes under <code>/v1/engineering/</code> and <code>/v1/tasks/:taskId/engineering/</code>.</p><div class="step-tags"><span class="tag">~2-3 days</span><span class="tag">api</span></div></div></article>
+        <article class="step"><div class="step-num">4</div><div class="step-body"><h3>Frontend Engineering Kanban</h3><p>New page at <code>/engineering</code> with 9-column kanban board under <code>ui/web/src/pages/engineering/</code>.</p><div class="step-tags"><span class="tag">~2-3 days</span><span class="tag">frontend</span></div></div></article>
+        <article class="step"><div class="step-num">5</div><div class="step-body"><h3>Task Detail Engineering Tab</h3><p>Extend <code>TaskDetailDialog</code> with a conditional Engineering tab showing subtasks, documents, repo links, and activity.</p><div class="step-tags"><span class="tag">~2 days</span><span class="tag">frontend</span></div></div></article>
+        <article class="step"><div class="step-num">6</div><div class="step-body"><h3>Markdown Modal + Document Viewer</h3><p><code>EngineeringMarkdownModal</code> with tabbed doc types, view/edit modes, using existing markdown renderer.</p><div class="step-tags"><span class="tag">~1-2 days</span><span class="tag">frontend</span></div></div></article>
+        <article class="step"><div class="step-num">7</div><div class="step-body"><h3>Agent Permission Enforcement</h3><p>Finalize permission matrix in <code>permissions.go</code>, wire agent type resolution in <code>subtask_service.go</code>.</p><div class="step-tags"><span class="tag">~1-2 days</span><span class="tag">backend</span></div></div></article>
+        <article class="step"><div class="step-num">8</div><div class="step-body"><h3>Migration from metadata.workflowStatus</h3><p>One-time backfill from <code>task.metadata["workflowStatus"]</code> to <code>engineering_subtask</code> records. Idempotent, with dry-run mode.</p><div class="step-tags"><span class="tag">~1-2 days</span><span class="tag">migration</span></div></div></article>
+        <article class="step"><div class="step-num">9</div><div class="step-body"><h3>Testing + Polish</h3><p>Integration tests, migration verification, i18n keys, <code>go build ./...</code> + <code>go build -tags sqliteonly ./...</code> + <code>make test-critical</code>.</p><div class="step-tags"><span class="tag">~2-3 days</span><span class="tag">testing</span></div></div></article>
+      </div>
+
+      <h2 id="code-inspection">2. Existing GoClaw Code Inspection</h2>
+      <aside class="callout callout-info">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">Baseline</p>
+          <p>Schema version: <code>RequiredSchemaVersion = 57</code> in <code>internal/upgrade/version.go</code>. Latest migration: <code>000061_fix_vault_team_delete_race.up.sql</code>. Next migration number: <strong>000062</strong>.</p>
+        </div>
+      </aside>
+
+      <h3 id="parent-task-model">Parent Task Model</h3>
+      <p>Entity: <code>TeamTaskData</code> in <code>internal/store/team_store.go</code>. Table: <code>team_tasks</code>, created in <code>migrations/000003_agent_teams.up.sql</code>.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>id</code></td><td>UUID</td><td>PK</td></tr>
+          <tr><td><code>status</code></td><td>string</td><td><code>pending</code>, <code>in_progress</code>, <code>completed</code>, <code>blocked</code>, <code>failed</code>, <code>in_review</code>, <code>cancelled</code>, <code>stale</code></td></tr>
+          <tr><td><code>metadata</code></td><td>map[string]any</td><td>JSONB — includes <code>workflowStatus</code>, <code>workflowStatusHistory</code></td></tr>
+          <tr><td><code>progress_percent</code></td><td>int</td><td>0-100</td></tr>
+          <tr><td><code>identifier</code></td><td>string</td><td>e.g. <code>TSK-42</code></td></tr>
+          <tr><td><code>task_type</code></td><td>string</td><td><code>general</code>, etc.</td></tr>
+          <tr><td><code>parent_id</code></td><td>*UUID</td><td>Existing subtask hierarchy</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="existing-workflow-status">Existing metadata.workflowStatus</h3>
+      <p>File: <code>internal/store/workflow_status.go</code>. Stores workflow stage in <code>task.metadata["workflowStatus"]</code> and history in <code>task.metadata["workflowStatusHistory"]</code>. Helper functions: <code>ParentStatusFromWorkflow()</code>, <code>IsValidWorkflowStatus()</code>, <code>AppendWorkflowHistory()</code>.</p>
+      <aside class="callout callout-warn">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">Critical finding</p>
+          <p>The metadata workflow logic exists in the store package only. It is <strong>not yet wired into any gateway method or tool handler</strong>. The frontend reads it from <code>task.metadata</code>. This means the new subtask system can be introduced without breaking any existing handler.</p>
+        </div>
+      </aside>
+
+      <h3 id="existing-frontend">Existing Frontend Board</h3>
+      <p>Location: <code>ui/web/src/pages/teams/board/</code>. Columns: <code>pending</code>, <code>blocked</code>, <code>in_progress</code>, <code>completed</code>, <code>failed</code>, <code>cancelled</code>. Column width: 280px fixed. Task detail: <code>TaskDetailDialog</code> in <code>ui/web/src/pages/teams/task-sections/task-detail-dialog.tsx</code> — already has <code>WorkflowTimeline</code> and <code>WorkflowStageSummary</code> reading from metadata. The engineering extension augments this, not replaces it.</p>
+
+      <h2 id="current-architecture">3. Current Architecture</h2>
+      <p>Today the board is parent-task-centric. Board columns map directly to <code>team_tasks.status</code>. This is too coarse for engineering execution which involves multiple parallel workflow units (planning, implementation, review, QA, deployment).</p>
+
+      <figure class="diagram">
+        <pre class="mermaid">
+flowchart TD
+    PT["GoClaw Task (parent)
+team_tasks: id, status, metadata.workflowStatus (mirror)"]
+    ES["engineering_subtask
+(architecture, coding, review, qa, deploy)"]
+    ED["engineering_task_document
+(arch plan, coding plan, QA report)"]
+    EC["engineering_task_comment
+(discussion)"]
+    ER["engineering_repo_link
+(repo, branch, PR)"]
+    EH["engineering_subtask_status_history"]
+    AGG["EngineeringTaskStatusAggregator
+internal/engineering/aggregator.go"]
+    UPDATE["team_tasks.status updated atomically
+metadata.workflowStatus mirrored"]
+
+    PT -->|"parent_task_id FK ON DELETE CASCADE"| ES
+    PT -->|"parent_task_id FK"| ED
+    PT -->|"parent_task_id FK"| EC
+    PT -->|"parent_task_id FK"| ER
+    ES --> EH
+    EH --> AGG
+    AGG --> UPDATE
+        </pre>
+        <figcaption class="diagram-caption">Engineering workflow data model — all new tables cascade-delete from team_tasks. Only the aggregator updates parent status.</figcaption>
+      </figure>
+
+      <aside class="callout callout-decision">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-decision"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">Decision</p>
+          <p>Engineering mode is detected via: <code>EXISTS (SELECT 1 FROM engineering_subtask WHERE parent_task_id = $1)</code>. If false, the aggregator is never called and existing task behavior is unchanged.</p>
+        </div>
+      </aside>
+
+      <h2 id="database-design">4. Database Design</h2>
+      <aside class="callout callout-warn">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">Dual-DB Rule</p>
+          <p>Every schema change must update <strong>both</strong>: PG migration <code>000062_engineering_workflow.up.sql</code> + bump <code>RequiredSchemaVersion</code> to <code>62</code>. SQLite: update <code>internal/store/sqlitestore/schema.sql</code> + add incremental patch in <code>schema.go</code> migrations map + bump <code>SchemaVersion</code>.</p>
+        </div>
+      </aside>
+
+      <div class="table-wrap"><table>
+        <thead><tr><th>Table</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>engineering_subtask</code></td><td>First-class engineering execution units</td></tr>
+          <tr><td><code>engineering_subtask_status_history</code></td><td>Immutable history of every status change</td></tr>
+          <tr><td><code>engineering_task_document</code></td><td>Structured markdown docs (arch plan, coding plan, QA report)</td></tr>
+          <tr><td><code>engineering_task_comment</code></td><td>Engineering-specific discussion separate from generic task comments</td></tr>
+          <tr><td><code>engineering_repo_link</code></td><td>Repository / branch / PR / commit linkage</td></tr>
+          <tr><td><code>engineering_agent_activity</code></td><td>Action-level activity stream per agent</td></tr>
+          <tr><td><code>engineering_progress_snapshot</code></td><td>Aggregated progress snapshots over time</td></tr>
+        </tbody>
+      </table></div>
+
+      <details class="collapsible">
+        <summary>engineering_subtask DDL</summary>
+        <div class="collapsible-body">
+<pre><code>CREATE TABLE engineering_subtask (
+    id               UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
+    parent_task_id   UUID NOT NULL REFERENCES team_tasks(id) ON DELETE CASCADE,
+    tenant_id        UUID NOT NULL,
+    team_id          UUID NOT NULL,
+    subtask_type     TEXT NOT NULL,
+    title            TEXT NOT NULL,
+    description      TEXT,
+    status           TEXT NOT NULL DEFAULT 'DRAFT',
+    owner_agent_id   UUID REFERENCES agents(id) ON DELETE SET NULL,
+    sort_order       INTEGER NOT NULL DEFAULT 0,
+    blocked_reason   TEXT,
+    metadata         JSONB NOT NULL DEFAULT '{}',
+    started_at       TIMESTAMPTZ,
+    completed_at     TIMESTAMPTZ,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_eng_subtask_parent  ON engineering_subtask(parent_task_id);
+CREATE INDEX idx_eng_subtask_team_st ON engineering_subtask(team_id, status);
+CREATE INDEX idx_eng_subtask_tenant  ON engineering_subtask(tenant_id, parent_task_id);</code></pre>
+        </div>
+      </details>
+
+      <details class="collapsible">
+        <summary>Status history, documents, comments, repo links, activity, progress DDL</summary>
+        <div class="collapsible-body">
+<pre><code>CREATE TABLE engineering_subtask_status_history (
+    id             UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
+    subtask_id     UUID NOT NULL REFERENCES engineering_subtask(id) ON DELETE CASCADE,
+    parent_task_id UUID NOT NULL,
+    from_status    TEXT,
+    to_status      TEXT NOT NULL,
+    reason         TEXT,
+    changed_by     UUID,
+    changed_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE engineering_task_document (
+    id               UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
+    parent_task_id   UUID NOT NULL REFERENCES team_tasks(id) ON DELETE CASCADE,
+    tenant_id        UUID NOT NULL,
+    team_id          UUID NOT NULL,
+    doc_type         TEXT NOT NULL,  -- architecture_plan, coding_plan, review_notes, qa_report, rollout_plan
+    title            TEXT NOT NULL,
+    content_markdown TEXT NOT NULL DEFAULT '',
+    version          INTEGER NOT NULL DEFAULT 1,
+    is_active        BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE engineering_repo_link (
+    id                  UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
+    parent_task_id      UUID NOT NULL REFERENCES team_tasks(id) ON DELETE CASCADE,
+    repo_url            TEXT NOT NULL,
+    branch_name         TEXT,
+    pull_request_url    TEXT,
+    pull_request_number TEXT,
+    link_type           TEXT NOT NULL DEFAULT 'repo',
+    is_primary          BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE engineering_progress_snapshot (
+    id                 UUID PRIMARY KEY DEFAULT uuid_generate_v7(),
+    parent_task_id     UUID NOT NULL REFERENCES team_tasks(id) ON DELETE CASCADE,
+    progress_percent   INTEGER NOT NULL CHECK (progress_percent BETWEEN 0 AND 100),
+    progress_step      TEXT,
+    open_subtasks      INTEGER NOT NULL DEFAULT 0,
+    completed_subtasks INTEGER NOT NULL DEFAULT 0,
+    blocked_subtasks   INTEGER NOT NULL DEFAULT 0,
+    captured_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre>
+        </div>
+      </details>
+
+      <h2 id="subtask-status-model">5. Subtask Status Model</h2>
+      <figure class="diagram">
+        <pre class="mermaid">
+stateDiagram-v2
+    [*] --> DRAFT
+    DRAFT --> NEED_CLARIFICATION
+    DRAFT --> READY
+    DRAFT --> CANCELLED
+    NEED_CLARIFICATION --> READY
+    NEED_CLARIFICATION --> CANCELLED
+    READY --> IN_PROGRESS
+    READY --> BLOCKED
+    READY --> CANCELLED
+    IN_PROGRESS --> IN_REVIEW
+    IN_PROGRESS --> BLOCKED
+    IN_PROGRESS --> NEED_CLARIFICATION
+    IN_PROGRESS --> CANCELLED
+    IN_REVIEW --> IN_PROGRESS
+    IN_REVIEW --> QA_TESTING
+    IN_REVIEW --> BLOCKED
+    IN_REVIEW --> CANCELLED
+    QA_TESTING --> IN_PROGRESS
+    QA_TESTING --> COMPLETED
+    QA_TESTING --> BLOCKED
+    QA_TESTING --> CANCELLED
+    BLOCKED --> READY
+    BLOCKED --> IN_PROGRESS
+    BLOCKED --> NEED_CLARIFICATION
+    BLOCKED --> CANCELLED
+    COMPLETED --> [*]
+    CANCELLED --> [*]
+        </pre>
+        <figcaption class="diagram-caption">Engineering subtask status lifecycle. COMPLETED and CANCELLED are terminal states.</figcaption>
+      </figure>
+
+      <div class="table-wrap"><table>
+        <thead><tr><th>Status</th><th>Meaning</th><th>Typical Actor</th></tr></thead>
+        <tbody>
+          <tr><td><code>DRAFT</code></td><td>Created, not yet actionable</td><td>PM / system template</td></tr>
+          <tr><td><code>NEED_CLARIFICATION</code></td><td>Blocked on missing context</td><td>Any assigned agent</td></tr>
+          <tr><td><code>READY</code></td><td>Fully actionable, waiting to start</td><td>Assigned engineering actor</td></tr>
+          <tr><td><code>IN_PROGRESS</code></td><td>Active work underway</td><td>Developer / agent</td></tr>
+          <tr><td><code>IN_REVIEW</code></td><td>Implementation complete, under review</td><td>Reviewer</td></tr>
+          <tr><td><code>QA_TESTING</code></td><td>Awaiting or undergoing validation</td><td>QA / reviewer</td></tr>
+          <tr><td><code>BLOCKED</code></td><td>Cannot proceed due to dependency or issue</td><td>Any actor</td></tr>
+          <tr><td><code>COMPLETED</code></td><td>Done and accepted</td><td>Final responsible actor</td></tr>
+          <tr><td><code>CANCELLED</code></td><td>Intentionally abandoned</td><td>Authorized actor</td></tr>
+        </tbody>
+      </table></div>
+
+      <aside class="callout callout-tip">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tip"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">Tip</p>
+          <p>Every status change must insert a row in <code>engineering_subtask_status_history</code> with <code>from_status</code>, <code>to_status</code>, <code>changed_by</code>, <code>changed_at</code>, and optional <code>reason</code>. This table is the authoritative timeline for engineering execution.</p>
+        </div>
+      </aside>
+
+      <h2 id="aggregation-design">6. Parent Task Status Aggregation</h2>
+      <div class="highlight">
+        <span class="highlight-label">Key point</span>
+        <p><code>EngineeringTaskStatusAggregator</code> in <code>internal/engineering/aggregator.go</code> is the <strong>only</strong> component allowed to update <code>team_tasks.status</code> for engineering-enabled tasks. All 5 steps run in a single database transaction.</p>
+      </div>
+
+      <figure class="diagram">
+        <pre class="mermaid">
+flowchart TD
+    CHANGE["Subtask status change"] --> TX["Begin transaction"]
+    TX --> UPD["UPDATE engineering_subtask"]
+    UPD --> HIST["INSERT engineering_subtask_status_history"]
+    HIST --> AGG["EngineeringTaskStatusAggregator.Aggregate()"]
+    AGG --> PREC["Apply precedence rules
+1. all CANCELLED → cancelled
+2. all COMPLETED → completed
+3. any BLOCKED → blocked
+4. any IN_REVIEW/QA → in_review
+5. any IN_PROGRESS → in_progress
+6. else → pending"]
+    PREC --> MIRROR["Derive metadata.workflowStatus mirror
+AppendWorkflowHistory()"]
+    MIRROR --> PARENT["UPDATE team_tasks
+(status, progress_percent, metadata)"]
+    PARENT --> SNAP["INSERT engineering_progress_snapshot"]
+    SNAP --> COMMIT["Commit"]
+        </pre>
+        <figcaption class="diagram-caption">Aggregation transaction — all 5 steps are atomic. If any step fails, the entire transaction rolls back.</figcaption>
+      </figure>
+
+      <h3 id="progress-weights">Progress Calculation</h3>
+      <p>Cancelled subtasks are excluded from the denominator. Progress = sum of weights / total weight * 100.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Status</th><th>Weight</th></tr></thead>
+        <tbody>
+          <tr><td><code>DRAFT</code></td><td>0%</td></tr>
+          <tr><td><code>NEED_CLARIFICATION</code></td><td>5%</td></tr>
+          <tr><td><code>READY</code></td><td>10%</td></tr>
+          <tr><td><code>IN_PROGRESS</code></td><td>50%</td></tr>
+          <tr><td><code>IN_REVIEW</code></td><td>75%</td></tr>
+          <tr><td><code>QA_TESTING</code></td><td>90%</td></tr>
+          <tr><td><code>BLOCKED</code></td><td>50% (retain)</td></tr>
+          <tr><td><code>COMPLETED</code></td><td>100%</td></tr>
+          <tr><td><code>CANCELLED</code></td><td>excluded</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="service-design">7. Internal Service Design</h2>
+      <p>All services live under <code>internal/engineering/</code>:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>File</th><th>Responsibility</th></tr></thead>
+        <tbody>
+          <tr><td><code>types.go</code></td><td>Shared types, constants, enums</td></tr>
+          <tr><td><code>errors.go</code></td><td>Domain errors (<code>ErrUnauthorizedTransition</code>, <code>ErrInvalidTransition</code>, etc.)</td></tr>
+          <tr><td><code>status_rules.go</code></td><td>Transition validation map + <code>ValidateTransition()</code></td></tr>
+          <tr><td><code>permissions.go</code></td><td>Agent permission matrix + <code>CheckPermission()</code></td></tr>
+          <tr><td><code>aggregator.go</code></td><td><code>EngineeringTaskStatusAggregator</code> — sole parent status writer</td></tr>
+          <tr><td><code>subtask_service.go</code></td><td>Subtask CRUD + <code>ChangeStatus()</code> + aggregator call</td></tr>
+          <tr><td><code>document_service.go</code></td><td>Markdown doc upsert + list + version increment</td></tr>
+          <tr><td><code>comment_service.go</code></td><td>Engineering comments add + list</td></tr>
+          <tr><td><code>repo_link_service.go</code></td><td>Repo/branch/PR link CRUD</td></tr>
+          <tr><td><code>agent_activity_service.go</code></td><td>Activity record + list</td></tr>
+          <tr><td><code>progress_service.go</code></td><td>Progress calculation with weight table</td></tr>
+          <tr><td><code>kanban_query_service.go</code></td><td>Filtered board query returning compact card DTOs</td></tr>
+          <tr><td><code>template_service.go</code></td><td>Default subtask template generation by task type</td></tr>
+          <tr><td><code>store.go</code></td><td>Persistence interface + PG/SQLite adapters</td></tr>
+        </tbody>
+      </table></div>
+
+      <details class="collapsible">
+        <summary>Key Go interface sketches</summary>
+        <div class="collapsible-body">
+<pre><code>// subtask_service.go
+type SubtaskService interface {
+    CreateSubtask(ctx context.Context, input CreateSubtaskInput) (*EngineeringSubtask, error)
+    UpdateSubtask(ctx context.Context, input UpdateSubtaskInput) (*EngineeringSubtask, error)
+    ChangeStatus(ctx context.Context, input ChangeStatusInput) (*EngineeringSubtask, error)
+    ListByParentTask(ctx context.Context, parentTaskID uuid.UUID) ([]EngineeringSubtask, error)
+    GetSubtask(ctx context.Context, subtaskID uuid.UUID) (*EngineeringSubtask, error)
+    DeleteSubtask(ctx context.Context, subtaskID uuid.UUID) error
+}
+
+// aggregator.go
+type AggregateResult struct {
+    ParentStatus    string
+    WorkflowStatus  string
+    ProgressPercent int
+    ProgressStep    string
+}
+type EngineeringTaskStatusAggregator interface {
+    Aggregate(ctx context.Context, parentTaskID uuid.UUID) (*AggregateResult, error)
+}
+
+// progress_service.go
+type ProgressResult struct { Percent int; Step string }
+type ProgressService interface {
+    Calculate(subtasks []EngineeringSubtask) ProgressResult
+}</code></pre>
+        </div>
+      </details>
+
+      <h2 id="api-design">8. API Design</h2>
+      <p>Create <code>internal/http/engineering.go</code>. Use existing auth middleware pattern from <code>internal/http/auth.go</code>.</p>
+
+      <h3 id="global-routes">Global Routes</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Method</th><th>Route</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET</code></td><td><code>/v1/engineering/board</code></td><td>Global engineering kanban query</td></tr>
+          <tr><td><code>GET</code></td><td><code>/v1/engineering/subtasks</code></td><td>Filtered subtask list</td></tr>
+          <tr><td><code>GET</code></td><td><code>/v1/engineering/activity</code></td><td>Global activity feed</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="task-scoped-routes">Task-Scoped Routes</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Method</th><th>Route</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET</code></td><td><code>/v1/tasks/:taskId/engineering</code></td><td>Aggregate engineering detail payload</td></tr>
+          <tr><td><code>POST</code></td><td><code>/v1/tasks/:taskId/engineering/init</code></td><td>Initialize workflow (create default subtasks)</td></tr>
+          <tr><td><code>GET</code></td><td><code>/v1/tasks/:taskId/engineering/subtasks</code></td><td>List subtasks</td></tr>
+          <tr><td><code>POST</code></td><td><code>/v1/tasks/:taskId/engineering/subtasks</code></td><td>Create subtask</td></tr>
+          <tr><td><code>PATCH</code></td><td><code>/v1/tasks/:taskId/engineering/subtasks/:subtaskId</code></td><td>Update subtask fields</td></tr>
+          <tr><td><code>POST</code></td><td><code>/v1/tasks/:taskId/engineering/subtasks/:subtaskId/status</code></td><td>Change subtask status</td></tr>
+          <tr><td><code>DELETE</code></td><td><code>/v1/tasks/:taskId/engineering/subtasks/:subtaskId</code></td><td>Delete subtask</td></tr>
+          <tr><td><code>GET/POST/PATCH</code></td><td><code>/v1/tasks/:taskId/engineering/documents[/:id]</code></td><td>Document CRUD</td></tr>
+          <tr><td><code>GET/POST</code></td><td><code>/v1/tasks/:taskId/engineering/comments</code></td><td>Engineering comments</td></tr>
+          <tr><td><code>GET/POST/PATCH/DELETE</code></td><td><code>/v1/tasks/:taskId/engineering/repo-links[/:id]</code></td><td>Repo link CRUD</td></tr>
+          <tr><td><code>GET</code></td><td><code>/v1/tasks/:taskId/engineering/progress</code></td><td>Current progress + snapshots</td></tr>
+        </tbody>
+      </table></div>
+
+      <aside class="callout callout-info">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">Authorization</p>
+          <p>Authorization for engineering data is always bounded by access to the underlying parent task. No engineering route bypasses team/tenant scoping. First version reuses existing parent task WebSocket events for realtime — subtask changes trigger parent task update, board/detail refetches via existing <code>useBoardTasks</code> debounced fetch-one.</p>
+        </div>
+      </aside>
+
+      <h2 id="frontend-ui">9. Frontend UI Design</h2>
+      <h3 id="engineering-kanban-page">Engineering Kanban Page</h3>
+      <p>New page at route <code>/engineering</code> under <code>ui/web/src/pages/engineering/</code>.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Component</th><th>File</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>EngineeringKanbanPage</code></td><td><code>engineering-kanban-page.tsx</code></td><td>Page shell, filters, data loading</td></tr>
+          <tr><td><code>EngineeringKanbanBoard</code></td><td><code>engineering-kanban-board.tsx</code></td><td>Board layout, 9 columns</td></tr>
+          <tr><td><code>EngineeringKanbanColumn</code></td><td><code>engineering-kanban-column.tsx</code></td><td>Single status column (280px, vertical scroll)</td></tr>
+          <tr><td><code>EngineeringSubtaskCard</code></td><td><code>engineering-subtask-card.tsx</code></td><td>Compact card: title, parent ID, type badge, owner, PR indicator</td></tr>
+          <tr><td><code>EngineeringBoardToolbar</code></td><td><code>engineering-board-toolbar.tsx</code></td><td>Filters: status, type, owner, search, blocked-only, has-PR</td></tr>
+        </tbody>
+      </table></div>
+
+      <p>Board columns in display order: <code>DRAFT</code> | <code>NEED_CLARIFICATION</code> | <code>READY</code> | <code>IN_PROGRESS</code> | <code>IN_REVIEW</code> | <code>QA_TESTING</code> | <code>BLOCKED</code> | <code>COMPLETED</code> | <code>CANCELLED</code></p>
+
+      <h3 id="task-detail-tab">Task Detail Engineering Tab</h3>
+      <p>Extend <code>TaskDetailDialog</code> in <code>ui/web/src/pages/teams/task-sections/task-detail-dialog.tsx</code>. Add a new <strong>Engineering</strong> tab — visible only when <code>isEngineeringEnabled</code> is true (<code>detail?.subtasks?.length &gt; 0</code>). Tab content: progress bar, subtask list with status badges, document summary with view buttons, repo links panel, engineering comments, recent agent activity feed.</p>
+
+      <aside class="callout callout-tip">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tip"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">Mobile rules</p>
+          <p>Use <code>h-dvh</code> not <code>h-screen</code>. All inputs use <code>text-base md:text-sm</code>. Engineering tab content uses collapsible panels to avoid deep nested scroll. Markdown modal is full-screen on mobile (<code>max-sm:inset-0</code>).</p>
+        </div>
+      </aside>
+
+      <h2 id="markdown-modal">10. Markdown Modal Design</h2>
+      <p>File: <code>ui/web/src/pages/engineering/engineering-markdown-modal.tsx</code>. Uses Radix Dialog — full-screen on mobile, large centered on desktop (same pattern as existing <code>ui/dialog.tsx</code>).</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Tab Label</th><th>doc_type</th></tr></thead>
+        <tbody>
+          <tr><td>Architecture</td><td><code>architecture_plan</code></td></tr>
+          <tr><td>Coding Plan</td><td><code>coding_plan</code></td></tr>
+          <tr><td>Review Notes</td><td><code>review_notes</code></td></tr>
+          <tr><td>QA Report</td><td><code>qa_report</code></td></tr>
+          <tr><td>Rollout Plan</td><td><code>rollout_plan</code></td></tr>
+          <tr><td>Retrospective</td><td><code>retrospective</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Default: view mode (rendered markdown). Edit mode: raw textarea with save/cancel. Version shown in footer: <code>v3 · last updated 2026-05-17</code>. Save triggers <code>PATCH /v1/tasks/:taskId/engineering/documents/:documentId</code>. Must reuse the project's existing markdown renderer — do not add a new rendering stack.</p>
+
+      <h2 id="agent-permissions">11. Agent Permission Rules</h2>
+      <aside class="callout callout-danger">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-danger"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">Invariants</p>
+          <p>No agent may directly set <code>team_tasks.status</code> for engineering-enabled tasks. No agent may mark a parent task <code>completed</code> directly. Terminal states (<code>COMPLETED</code>, <code>CANCELLED</code>) require explicit authorization. Frontend gating is convenience only — the backend is authoritative.</p>
+        </div>
+      </aside>
+
+      <div class="table-wrap"><table>
+        <thead><tr><th>Agent Type</th><th>Allowed Subtask Types</th><th>Allowed Status Transitions</th></tr></thead>
+        <tbody>
+          <tr><td><code>pm</code></td><td><code>planning</code>, <code>clarification</code></td><td>→ DRAFT, NEED_CLARIFICATION, READY, CANCELLED</td></tr>
+          <tr><td><code>architect</code></td><td><code>architecture</code></td><td>→ DRAFT, READY, IN_PROGRESS, IN_REVIEW, COMPLETED, BLOCKED</td></tr>
+          <tr><td><code>developer</code></td><td><code>implementation</code>, <code>refactor</code></td><td>→ READY, IN_PROGRESS, IN_REVIEW, BLOCKED, NEED_CLARIFICATION</td></tr>
+          <tr><td><code>reviewer</code></td><td><code>review</code></td><td>→ IN_REVIEW, QA_TESTING, BLOCKED, COMPLETED</td></tr>
+          <tr><td><code>qa</code></td><td><code>qa</code>, <code>validation</code></td><td>→ QA_TESTING, BLOCKED, COMPLETED, NEED_CLARIFICATION</td></tr>
+          <tr><td><code>admin</code> / <code>system</code></td><td>all</td><td>all</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="migration">12. Migration from metadata.workflowStatus</h2>
+      <p>One-time backfill that reads <code>task.metadata["workflowStatus"]</code> from existing <code>team_tasks</code> rows and creates corresponding <code>engineering_subtask</code> records. After migration, <code>engineering_subtask</code> is the source of truth. <code>metadata.workflowStatus</code> is kept as a compatibility mirror.</p>
+
+      <div class="table-wrap"><table>
+        <thead><tr><th>Existing workflowStatus</th><th>Subtasks Created</th><th>Initial Status</th></tr></thead>
+        <tbody>
+          <tr><td><code>DRAFT</code></td><td>planning</td><td>DRAFT</td></tr>
+          <tr><td><code>WAITING_PM_ANALYSIS</code></td><td>planning</td><td>NEED_CLARIFICATION</td></tr>
+          <tr><td><code>READY_FOR_ENGINEERING</code></td><td>architecture</td><td>READY</td></tr>
+          <tr><td><code>ARCHITECTURE_PLANNING</code></td><td>architecture</td><td>IN_PROGRESS</td></tr>
+          <tr><td><code>ARCHITECTURE_READY</code></td><td>architecture (COMPLETED), implementation</td><td>READY</td></tr>
+          <tr><td><code>IN_DEV</code></td><td>architecture (COMPLETED), implementation</td><td>IN_PROGRESS</td></tr>
+          <tr><td><code>IN_REVIEW</code></td><td>architecture (COMPLETED), implementation (COMPLETED), review</td><td>IN_REVIEW</td></tr>
+          <tr><td><code>READY_TO_MERGE</code></td><td>architecture (COMPLETED), implementation (COMPLETED), review</td><td>QA_TESTING</td></tr>
+          <tr><td><code>MERGED</code> / <code>DEPLOYED</code> / <code>COMPLETED</code></td><td>all subtasks</td><td>COMPLETED</td></tr>
+          <tr><td><code>CANCELLED</code></td><td>all inferred subtasks</td><td>CANCELLED</td></tr>
+          <tr><td><code>BLOCKED_*</code></td><td>nearest active subtask</td><td>BLOCKED</td></tr>
+        </tbody>
+      </table></div>
+
+      <aside class="callout callout-tip">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tip"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">Idempotency</p>
+          <p>Skip tasks where <code>engineering_subtask</code> rows already exist for <code>parent_task_id</code>. Skip tasks where <code>metadata["engineeringWorkflowMigrated"] == true</code>. Log skipped vs migrated counts. The migration must be safe to re-run.</p>
+        </div>
+      </aside>
+
+      <h2 id="backward-compatibility">13. Backward Compatibility</h2>
+      <div class="proscons">
+        <div class="proscons-col pros">
+          <h4>&#10003; What stays unchanged</h4>
+          <ul>
+            <li>Existing team board at <code>/teams/:teamId</code></li>
+            <li>All existing task endpoints (<code>GET/PATCH /v1/tasks/:taskId</code>)</li>
+            <li><code>WorkflowTimeline</code> and <code>WorkflowStageSummary</code> reading from metadata</li>
+            <li>Generic task comments, attachments, timeline tabs</li>
+            <li>Non-engineering tasks — aggregator never called</li>
+          </ul>
+        </div>
+        <div class="proscons-col cons">
+          <h4>&#10005; What changes for engineering tasks</h4>
+          <ul>
+            <li><code>team_tasks.status</code> updated only by aggregator</li>
+            <li><code>metadata.workflowStatus</code> becomes a mirror (still updated)</li>
+            <li>Engineering tab appears in <code>TaskDetailDialog</code></li>
+            <li>Direct <code>status</code> writes blocked by aggregator guard</li>
+          </ul>
+        </div>
+      </div>
+
+      <aside class="callout callout-info">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">SQLite / Desktop Edition</p>
+          <p>All new tables must be added to <code>internal/store/sqlitestore/schema.sql</code> and <code>schema.go</code> migrations map. Tables must exist to avoid startup crashes. Engineering API routes can return <code>ErrNotSupported</code> on Lite edition if desired via <code>edition.Current()</code>.</p>
+        </div>
+      </aside>
+
+      <h2 id="risk-analysis">14. Risk Analysis</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Risk</th><th>Severity</th><th>Mitigation</th></tr></thead>
+        <tbody>
+          <tr><td>Parent/child status drift if aggregator bypassed</td><td>High</td><td>Only aggregator writes parent status; atomic transaction; unit-test all precedence rules</td></tr>
+          <tr><td>SQLite divergence from PostgreSQL</td><td>Medium</td><td>Enum validation in service layer; run both DB paths in integration tests</td></tr>
+          <tr><td>Backward compatibility drift — old metadata readers show stale stage</td><td>Medium</td><td>Aggregator always updates <code>metadata.workflowStatus</code> mirror; existing frontend readers unchanged</td></tr>
+          <tr><td>Migration misclassification of non-engineering tasks</td><td>Medium</td><td>Conservative selection criteria; idempotent migration with dry-run mode; migration marker</td></tr>
+          <tr><td>Permission bugs — unauthorized agents mutate restricted subtasks</td><td>Medium</td><td>Backend-authoritative enforcement in <code>subtask_service.go</code>; comprehensive transition tests</td></tr>
+          <tr><td>UI complexity — TaskDetailDialog overloaded</td><td>Low</td><td>Engineering content in its own tab; heavy markdown in separate modal; collapsible panels</td></tr>
+          <tr><td>Transaction size causing lock contention</td><td>Low</td><td>Engineering mutations are user-initiated, not high-frequency; snapshot writes can be deferred async</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="task-breakdown">15. Implementation Task Breakdown</h2>
+      <div class="timeline">
+        <article class="step"><div class="step-num">1</div><div class="step-body">
+          <h3>Phase 1: DB Migrations + Store Interfaces (~2-3 days)</h3>
+          <ul>
+            <li>Create <code>migrations/000062_engineering_workflow.up.sql</code> with all 7 tables</li>
+            <li>Create <code>migrations/000062_engineering_workflow.down.sql</code></li>
+            <li>Update <code>internal/upgrade/version.go</code>: <code>RequiredSchemaVersion = 62</code></li>
+            <li>Update <code>internal/store/sqlitestore/schema.sql</code> with all 7 tables</li>
+            <li>Add incremental patch in <code>internal/store/sqlitestore/schema.go</code> migrations map</li>
+            <li>Define persistence interface in <code>internal/engineering/store.go</code></li>
+            <li>Implement PG adapter in <code>internal/engineering/store_pg.go</code></li>
+            <li>Implement SQLite adapter in <code>internal/engineering/store_sqlite.go</code></li>
+          </ul>
+        </div></article>
+        <article class="step"><div class="step-num">2</div><div class="step-body">
+          <h3>Phase 2: Internal Services (~3-4 days)</h3>
+          <ul>
+            <li><code>types.go</code>, <code>errors.go</code>, <code>status_rules.go</code>, <code>permissions.go</code></li>
+            <li><code>progress_service.go</code> — Calculate() with weight table</li>
+            <li><code>aggregator.go</code> — EngineeringTaskStatusAggregator implementation</li>
+            <li><code>subtask_service.go</code> — full CRUD + ChangeStatus() + aggregator call</li>
+            <li><code>document_service.go</code>, <code>comment_service.go</code>, <code>repo_link_service.go</code></li>
+            <li><code>agent_activity_service.go</code>, <code>kanban_query_service.go</code>, <code>template_service.go</code></li>
+            <li>Unit tests for aggregation precedence rules (all edge cases)</li>
+          </ul>
+        </div></article>
+        <article class="step"><div class="step-num">3</div><div class="step-body">
+          <h3>Phase 3: HTTP API Handlers (~2-3 days)</h3>
+          <ul>
+            <li><code>internal/http/engineering.go</code> — handler struct + route registration</li>
+            <li>All task-scoped routes + global board routes</li>
+            <li>Auth middleware integration + request validation</li>
+            <li>Integration tests for key routes</li>
+          </ul>
+        </div></article>
+        <article class="step"><div class="step-num">4</div><div class="step-body">
+          <h3>Phase 4: Frontend Engineering Kanban (~2-3 days)</h3>
+          <ul>
+            <li><code>ui/web/src/types/engineering.ts</code> — TypeScript types</li>
+            <li><code>ui/web/src/api/engineering.ts</code> — API client functions</li>
+            <li><code>EngineeringSubtaskCard</code>, <code>EngineeringKanbanColumn</code>, <code>EngineeringKanbanBoard</code></li>
+            <li><code>EngineeringBoardToolbar</code>, <code>EngineeringKanbanPage</code></li>
+            <li>Register <code>/engineering</code> route in app router</li>
+          </ul>
+        </div></article>
+        <article class="step"><div class="step-num">5</div><div class="step-body">
+          <h3>Phase 5: Task Detail Engineering Tab (~2 days)</h3>
+          <ul>
+            <li><code>EngineeringWorkflowSection</code> component</li>
+            <li>Extend <code>TaskDetailDialog</code> with conditional Engineering tab</li>
+            <li>Subtask list, document summary, repo links, comments, activity feed</li>
+          </ul>
+        </div></article>
+        <article class="step"><div class="step-num">6</div><div class="step-body">
+          <h3>Phase 6: Markdown Modal (~1-2 days)</h3>
+          <ul>
+            <li><code>EngineeringMarkdownModal</code> with tabbed doc types</li>
+            <li>View/edit modes using existing markdown renderer</li>
+            <li>Wire "View" buttons from Engineering tab</li>
+          </ul>
+        </div></article>
+        <article class="step"><div class="step-num">7</div><div class="step-body">
+          <h3>Phase 7: Agent Permissions (~1-2 days)</h3>
+          <ul>
+            <li>Finalize <code>permissions.go</code> matrix with real agent type names</li>
+            <li>Wire agent type resolution from context in <code>subtask_service.go</code></li>
+          </ul>
+        </div></article>
+        <article class="step"><div class="step-num">8</div><div class="step-body">
+          <h3>Phase 8: Migration (~1-2 days)</h3>
+          <ul>
+            <li>Write backfill function in <code>internal/engineering/migration.go</code></li>
+            <li>Implement workflowStatus → subtask mapping table</li>
+            <li>Add idempotency guard + dry-run mode</li>
+            <li>Wire into startup upgrade sequence or CLI command</li>
+          </ul>
+        </div></article>
+        <article class="step"><div class="step-num">9</div><div class="step-body">
+          <h3>Phase 9: Testing + Polish (~2-3 days)</h3>
+          <ul>
+            <li>End-to-end integration test: create subtask → change status → verify parent updated</li>
+            <li>Migration idempotency test</li>
+            <li>Add i18n keys to <code>internal/i18n/keys.go</code> + all 3 catalogs</li>
+            <li>Add UI strings to <code>ui/web/src/i18n/locales/{en,vi,zh}/</code></li>
+            <li><code>go build ./...</code> + <code>go build -tags sqliteonly ./...</code> + <code>go vet ./...</code> + <code>make test-critical</code></li>
+          </ul>
+        </div></article>
+      </div>
+
+      <h2 id="testing-strategy">16. Testing Strategy</h2>
+      <h3 id="unit-tests">Backend Unit Tests</h3>
+      <p>Critical aggregation precedence tests in <code>internal/engineering/*_test.go</code>:</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Test Scenario</th><th>Expected Parent Status</th></tr></thead>
+        <tbody>
+          <tr><td>All subtasks COMPLETED</td><td><code>completed</code></td></tr>
+          <tr><td>One subtask BLOCKED, none active</td><td><code>blocked</code></td></tr>
+          <tr><td>One subtask IN_REVIEW</td><td><code>in_review</code></td></tr>
+          <tr><td>One subtask IN_PROGRESS</td><td><code>in_progress</code></td></tr>
+          <tr><td>All subtasks DRAFT</td><td><code>pending</code></td></tr>
+          <tr><td>All subtasks CANCELLED</td><td><code>cancelled</code></td></tr>
+          <tr><td>Mix: one IN_PROGRESS, one BLOCKED</td><td><code>in_progress</code> (in_progress wins)</td></tr>
+          <tr><td>Mix: one IN_REVIEW, one IN_PROGRESS</td><td><code>in_review</code> (in_review wins)</td></tr>
+          <tr><td>Invalid transition COMPLETED &rarr; IN_PROGRESS</td><td>Error returned</td></tr>
+          <tr><td>Unauthorized agent type transition</td><td><code>ErrUnauthorizedTransition</code></td></tr>
+          <tr><td>Progress: 2 subtasks, one COMPLETED, one IN_PROGRESS</td><td>75%</td></tr>
+          <tr><td>Progress: all CANCELLED</td><td>0% (empty denominator)</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="integration-tests">Integration Tests</h3>
+      <ul>
+        <li>Full flow: create subtask &rarr; change status &rarr; verify <code>team_tasks.status</code> updated</li>
+        <li>History rows written on every status change</li>
+        <li>Progress snapshots inserted after aggregation</li>
+        <li>Engineering API route auth (401 without token, 403 without team access)</li>
+        <li>Task isolation by team/tenant</li>
+        <li>PostgreSQL and SQLite parity for core operations</li>
+      </ul>
+
+      <h3 id="migration-tests">Migration Tests</h3>
+      <ul>
+        <li>Tasks with <code>metadata.workflowStatus</code> backfill correctly to expected subtask set</li>
+        <li>Re-run is idempotent (no duplicate subtasks)</li>
+        <li>Non-engineering tasks remain unchanged</li>
+        <li><code>metadata.workflowStatus</code> mirror continues to update after subsequent subtask changes</li>
+      </ul>
+
+      <aside class="callout callout-warn">
+        <svg class="callout-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"/></svg>
+        <div class="callout-body">
+          <p class="callout-title">i18n Rule</p>
+          <p>All new user-facing strings must be added <strong>before</strong> handler code: add key to <code>internal/i18n/keys.go</code>, then add translations to <code>catalog_en.go</code>, <code>catalog_vi.go</code>, <code>catalog_zh.go</code>. Missing key = runtime crash. For UI strings, add to all 3 locale dirs under <code>ui/web/src/i18n/locales/{en,vi,zh}/</code>.</p>
+        </div>
+      </aside>
+
+      <h2 id="acceptance-criteria">17. Final Acceptance Criteria</h2>
+      <h3 id="ac-database">Database and Migration</h3>
+      <ul>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Migration <code>000062</code> applies successfully on PostgreSQL</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Matching SQLite schema update exists and applies on fresh DB</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> All 7 engineering tables present with correct columns and indexes</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> <code>ON DELETE CASCADE</code> from <code>team_tasks(id)</code> works correctly</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> <code>RequiredSchemaVersion</code> and <code>SchemaVersion</code> bumped correctly</li>
+      </ul>
+
+      <h3 id="ac-backend">Backend Domain Behavior</h3>
+      <ul>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Engineering subtasks can be created, listed, updated, and deleted</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Subtask status transitions validated against defined lifecycle</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Every subtask status change writes a row to <code>engineering_subtask_status_history</code></li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> <code>EngineeringTaskStatusAggregator</code> runs after every subtask status change</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Only the aggregator updates <code>team_tasks.status</code> for engineering-enabled tasks</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> <code>metadata.workflowStatus</code> remains updated as compatibility mirror</li>
+      </ul>
+
+      <h3 id="ac-frontend">Frontend</h3>
+      <ul>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> <code>/engineering</code> route renders kanban board with 9 status columns</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Engineering tab hidden for non-engineering tasks</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Engineering tab visible for engineering-enabled tasks</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Markdown modal opens, switches tabs, and saves</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Board usable on mobile (280px columns, <code>h-dvh</code>, touch targets &ge;44px)</li>
+      </ul>
+
+      <h3 id="ac-compat">Backward Compatibility</h3>
+      <ul>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Non-engineering tasks continue to work exactly as before</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> Existing team board at <code>/teams/:teamId</code> unaffected</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> <code>WorkflowTimeline</code> and <code>WorkflowStageSummary</code> continue rendering from metadata</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> <code>go build ./...</code> passes</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> <code>go build -tags sqliteonly ./...</code> passes</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> <code>go vet ./...</code> passes</li>
+        <li><input type="checkbox" class="task-list-item-checkbox" disabled> <code>make test-critical</code> passes</li>
+      </ul>
+
+      <footer class="doc-footer">
+        <span>Generated by <a href="#">md2html</a></span>
+        <span>Source: GOCLAW_ENGINEERING_WORKFLOW_EXTENSION_PLAN.md</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const STORAGE_KEY = "md2html-theme";
+    function currentTheme() { return document.documentElement.dataset.theme || "light"; }
+    function applyThemeIcon() {
+      const use = document.getElementById("theme-icon-use");
+      if (use) use.setAttribute("href", currentTheme() === "dark" ? "#i-sun" : "#i-moon");
+    }
+    (function restoreTheme() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) document.documentElement.dataset.theme = saved;
+    })();
+    const diagramSources = new Map();
+    function initMermaid() {
+      const isDark = currentTheme() === "dark";
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: isDark ? "dark" : "default",
+        themeVariables: {
+          primaryColor: isDark ? "#3A2A22" : "#FBEEE6",
+          primaryTextColor: isDark ? "#F5F0E8" : "#1A1A1A",
+          primaryBorderColor: isDark ? "#E89572" : "#D97757",
+          lineColor: isDark ? "#9A938A" : "#6B6B66",
+          secondaryColor: isDark ? "#2A2520" : "#F5F5F0",
+          tertiaryColor: isDark ? "#221E1A" : "#FFFFFF",
+          fontFamily: "Inter, system-ui, sans-serif",
+        },
+      });
+    }
+    async function renderMermaid() {
+      initMermaid();
+      const els = document.querySelectorAll(".mermaid");
+      els.forEach(el => {
+        if (!diagramSources.has(el)) diagramSources.set(el, el.textContent.trim());
+        el.textContent = diagramSources.get(el);
+        el.removeAttribute("data-processed");
+      });
+      try { await mermaid.run({ nodes: els }); } catch (e) { console.error(e); }
+    }
+    function toggleTheme() {
+      const next = currentTheme() === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem(STORAGE_KEY, next);
+      applyThemeIcon();
+      renderMermaid();
+    }
+    function openToc()  { document.body.classList.add("toc-open"); }
+    function closeToc() { document.body.classList.remove("toc-open"); }
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && document.body.classList.contains("toc-open")) closeToc();
+    });
+    function setupTocSpy() {
+      const links = document.querySelectorAll("#toc-nav a[href^='#']");
+      if (!links.length) { const toc = document.getElementById("toc"); if (toc) toc.style.display = "none"; return; }
+      const map = new Map();
+      links.forEach(a => {
+        const id = a.getAttribute("href").slice(1);
+        const el = document.getElementById(id);
+        if (el) map.set(el, a);
+        a.addEventListener("click", () => { if (window.matchMedia("(max-width: 900px)").matches) closeToc(); });
+      });
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(en => {
+          const link = map.get(en.target);
+          if (!link) return;
+          if (en.isIntersecting) { links.forEach(l => l.classList.remove("active")); link.classList.add("active"); }
+        });
+      }, { rootMargin: "-80px 0px -70% 0px", threshold: 0 });
+      map.forEach((_, el) => obs.observe(el));
+    }
+    function injectAnchors() {
+      document.querySelectorAll(".content h2[id], .content h3[id]").forEach(h => {
+        if (h.querySelector(".anchor")) return;
+        const a = document.createElement("a");
+        a.className = "anchor"; a.href = "#" + h.id; a.setAttribute("aria-label", "Permalink");
+        a.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-link"/></svg>';
+        h.appendChild(a);
+      });
+    }
+    function injectCopyButtons() {
+      document.querySelectorAll(".content pre").forEach(pre => {
+        if (pre.classList.contains("mermaid")) return;
+        if (pre.querySelector(".copy-btn")) return;
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "copy-btn"; btn.setAttribute("aria-label", "Copy code");
+        btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>';
+        btn.addEventListener("click", async () => {
+          const code = pre.querySelector("code")?.textContent ?? pre.textContent;
+          try {
+            await navigator.clipboard.writeText(code);
+            btn.classList.add("copied");
+            btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>';
+            setTimeout(() => { btn.classList.remove("copied"); btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>'; }, 1500);
+          } catch (e) { console.error(e); }
+        });
+        pre.appendChild(btn);
+      });
+    }
+    function setupScrollProgress() {
+      const bar = document.getElementById("scroll-progress");
+      if (!bar) return;
+      const onScroll = () => {
+        const h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        bar.style.width = (h > 0 ? document.documentElement.scrollTop / h * 100 : 0) + "%";
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      applyThemeIcon();
+      injectAnchors();
+      injectCopyButtons();
+      renderMermaid();
+      setupTocSpy();
+      setupScrollProgress();
+    });
+  </script>
+</body>
+</html>

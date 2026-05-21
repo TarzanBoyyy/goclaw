@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Plug, Plus, RefreshCw, RotateCcw, Pencil, Trash2, Users, Wrench, KeyRound } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/page-header";
@@ -177,15 +178,17 @@ export function MCPPage() {
                             setReconnectingId(srv.id);
                             try { await reconnectServer(srv.id); } finally { setReconnectingId(null); }
                           }}
+                          aria-label={t("reconnect")}
                           title={t("reconnect")}
                         >
-                          <RotateCcw className={"h-3.5 w-3.5" + (reconnectingId === srv.id ? " animate-spin" : "")} />
+                          <RotateCcw className={cn("h-3.5 w-3.5", reconnectingId === srv.id && "animate-spin")} />
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => setGrantsServer(srv)}
                           className="gap-1"
+                          aria-label={t("manageGrants")}
                           title={t("manageGrants")}
                         >
                           <Users className="h-3.5 w-3.5" />
@@ -194,6 +197,7 @@ export function MCPPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => setCredentialsServer(srv)}
+                          aria-label={t("userCredentials.title")}
                           title={t("userCredentials.title")}
                         >
                           <KeyRound className="h-3.5 w-3.5" />
@@ -203,6 +207,8 @@ export function MCPPage() {
                           size="sm"
                           onClick={() => { setEditServer(srv); setFormOpen(true); }}
                           className="gap-1"
+                          aria-label={t("edit")}
+                          title={t("edit")}
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
@@ -211,6 +217,8 @@ export function MCPPage() {
                           size="sm"
                           onClick={() => setDeleteTarget(srv)}
                           className="gap-1 text-destructive hover:text-destructive"
+                          aria-label={t("delete.title")}
+                          title={t("delete.title")}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>

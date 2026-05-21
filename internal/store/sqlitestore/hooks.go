@@ -425,6 +425,86 @@ func (s *SqliteHookStore) ResolveForEvent(ctx context.Context, event hooks.Event
 	return result, nil
 }
 
+// ─── ListExecutions ──────────────────────────────────────────────────────────
+
+func (s *SqliteHookStore) ListExecutions(ctx context.Context, hookID uuid.UUID, limit int, cursor string) ([]hooks.HookExecution, string, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+
+	var rows *sql.Rows
+	var err error
+	if cursor == "" {
+		rows, err = s.db.QueryContext(ctx, `
+			SELECT id, hook_id, session_id, event, input_hash, decision,
+			       duration_ms, retry, dedup_key, error, created_at
+			FROM hook_executions
+			WHERE hook_id = ?
+			ORDER BY created_at DESC
+			LIMIT ?`, hookID.String(), limit+1)
+	} else {
+		rows, err = s.db.QueryContext(ctx, `
+			SELECT id, hook_id, session_id, event, input_hash, decision,
+			       duration_ms, retry, dedup_key, error, created_at
+			FROM hook_executions
+			WHERE hook_id = ? AND created_at < ?
+			ORDER BY created_at DESC
+			LIMIT ?`, hookID.String(), cursor, limit+1)
+	}
+	if err != nil {
+		return nil, "", fmt.Errorf("list executions: %w", err)
+	}
+	defer rows.Close()
+
+	var result []hooks.HookExecution
+	for rows.Next() {
+		var e hooks.HookExecution
+		var idStr string
+		var hid, sid, inputHash, dedupKey, errStr *string
+		var createdAt string
+		if err := rows.Scan(
+			&idStr, &hid, &sid, &e.Event, &inputHash, &e.Decision,
+			&e.DurationMS, &e.Retry, &dedupKey, &errStr, &createdAt,
+		); err != nil {
+			return nil, "", fmt.Errorf("scan execution: %w", err)
+		}
+		if id, err := uuid.Parse(idStr); err == nil {
+			e.ID = id
+		}
+		if hid != nil {
+			if id, err := uuid.Parse(*hid); err == nil {
+				e.HookID = &id
+			}
+		}
+		if sid != nil {
+			e.SessionID = *sid
+		}
+		if inputHash != nil {
+			e.InputHash = *inputHash
+		}
+		if dedupKey != nil {
+			e.DedupKey = *dedupKey
+		}
+		if errStr != nil {
+			e.Error = *errStr
+		}
+		if t, err := time.Parse(time.RFC3339Nano, createdAt); err == nil {
+			e.CreatedAt = t
+		}
+		result = append(result, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, "", fmt.Errorf("list executions rows: %w", err)
+	}
+
+	var nextCursor string
+	if len(result) > limit {
+		nextCursor = result[limit].CreatedAt.UTC().Format(time.RFC3339Nano)
+		result = result[:limit]
+	}
+	return result, nextCursor, nil
+}
+
 // ─── WriteExecution ──────────────────────────────────────────────────────────
 
 func (s *SqliteHookStore) WriteExecution(ctx context.Context, exec hooks.HookExecution) error {

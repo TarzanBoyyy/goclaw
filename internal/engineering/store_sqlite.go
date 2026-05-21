@@ -280,6 +280,40 @@ func (s *SQLiteStore) UpsertDriveDoc(ctx context.Context, d *DriveDocRow) error 
 	return err
 }
 
+func (s *SQLiteStore) ListStaleDriveDocs(ctx context.Context, limit int) ([]DriveDocRow, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 100
+	}
+	rows, err := s.txOrDB(ctx).QueryContext(ctx, `
+		SELECT d.id, d.document_id, d.drive_file_id, d.drive_mime, d.drive_url, d.embed_url,
+		       d.thumbnail_url, d.owner_email, d.drive_modified, d.last_synced_at,
+		       d.sync_error, d.raw, d.created_at, d.updated_at
+		FROM engineering_drive_doc d
+		JOIN engineering_task_document doc ON doc.id = d.document_id
+		JOIN team_tasks t ON t.id = doc.parent_task_id
+		WHERE (d.last_synced_at IS NULL OR d.last_synced_at < datetime('now', '-5 minutes'))
+		  AND t.status IN ('in_progress', 'in_review')
+		ORDER BY COALESCE(d.last_synced_at, d.created_at) ASC
+		LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []DriveDocRow
+	for rows.Next() {
+		var d DriveDocRow
+		if err := rows.Scan(
+			&d.ID, &d.DocumentID, &d.DriveFileID, &d.DriveMime, &d.DriveURL, &d.EmbedURL,
+			&d.ThumbnailURL, &d.OwnerEmail, &d.DriveModified, &d.LastSyncedAt,
+			&d.SyncError, &d.Raw, &d.CreatedAt, &d.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
 // ============================================================
 // Comments
 // ============================================================

@@ -111,7 +111,7 @@ export function ChannelListRow({
             </div>
 
             <div className="min-w-0">
-              <p className="text-xs-plus font-medium uppercase tracking-[0.16em] text-muted-foreground">
+              <p className="text-xs-plus font-medium uppercase tracking-widest text-muted-foreground">
                 {t("list.nextStep", { defaultValue: "Next step" })}
               </p>
               <p className="mt-2 truncate text-sm font-medium">{nextStepLabel}</p>
@@ -128,6 +128,7 @@ export function ChannelListRow({
               variant="ghost"
               size="xs"
               className="text-muted-foreground hover:text-primary"
+              aria-label={t("actions.auth", { defaultValue: "Authenticate channel" })}
               onClick={(e) => {
                 e.stopPropagation();
                 onAuth();
@@ -141,6 +142,7 @@ export function ChannelListRow({
               variant="ghost"
               size="xs"
               className="text-muted-foreground hover:text-destructive"
+              aria-label={t("actions.delete", { defaultValue: "Delete channel" })}
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete();

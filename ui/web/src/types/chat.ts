@@ -18,6 +18,7 @@ export interface ActiveTeamTask {
   taskNumber: number;
   subject: string;
   status: string;
+  teamId?: string;
   ownerAgentKey?: string;
   ownerDisplayName?: string;
   progressPercent?: number;

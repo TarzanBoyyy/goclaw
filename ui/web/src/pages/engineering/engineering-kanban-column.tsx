@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -29,6 +29,7 @@ export function EngineeringKanbanColumn({ status, subtasks, onCardClick, onDrop 
   const { t } = useTranslation("engineering");
   const meta = STATUS_META[status];
   const count = subtasks.length;
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const cards = useMemo(
     () => subtasks.map((subtask) => (
@@ -43,10 +44,15 @@ export function EngineeringKanbanColumn({ status, subtasks, onCardClick, onDrop 
 
   return (
     <section
-      className="flex w-[280px] shrink-0 flex-col rounded-xl border bg-muted/20"
-      onDragOver={(event) => event.preventDefault()}
+      className={cn(
+        "flex w-[280px] shrink-0 flex-col rounded-xl border bg-muted/20 transition-colors",
+        isDragOver && "ring-2 ring-primary/40 bg-primary/5",
+      )}
+      onDragOver={(event) => { event.preventDefault(); setIsDragOver(true); }}
+      onDragLeave={() => setIsDragOver(false)}
       onDrop={(event) => {
         event.preventDefault();
+        setIsDragOver(false);
         if (!onDrop) return;
         const raw = event.dataTransfer.getData("application/json");
         if (!raw) return;

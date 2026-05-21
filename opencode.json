@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "skills": {
+    "paths": [".claude/skills"]
+  },
+  "instructions": [
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "docs/00-architecture-overview.md",
+    "docs/01-agent-loop.md"
+  ],
+  "permission": {
+    "bash": {
+      "git *": "allow",
+      "go *": "allow",
+      "pnpm *": "allow",
+      "make *": "allow",
+      "npx *": "allow",
+      "*": "ask"
+    },
+    "edit": "allow"
+  }
+}

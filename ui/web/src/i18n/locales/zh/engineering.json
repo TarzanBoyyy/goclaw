@@ -10,8 +10,9 @@
   "tab": { "engineering": "工程" },
   "dragError": "移动子任务失败",
   "comments": { "placeholder": "添加评论...", "submit": "提交", "empty": "暂无评论" },
-  "repoLinks": { "title": "代码库链接", "empty": "暂无代码库链接" },
-  "documents": { "title": "文档", "empty": "暂无文档" },
+  "repoLinks": { "title": "代码库链接", "empty": "暂无代码库链接", "addLink": "添加链接", "add": "添加", "invalidUrl": "必须是 GitHub URL (https://github.com/...)", "addError": "添加链接失败" },
+  "documents": { "title": "文档", "empty": "暂无文档", "driveTitle": "Drive 文档", "driveEmpty": "未附加 Drive 文档", "pickFromDrive": "从 Drive 选择", "picking": "打开中…" },
+  "oauth": { "githubTitle": "GitHub 集成", "githubDesc": "用于丰富 PR 数据的个人访问令牌，需要 repo:read 权限。", "googleTitle": "Google Drive 集成", "googleDesc": "连接 Google 账号以将 Drive 文档附加到工程任务。", "connected": "已连接", "connectedAs": "已连接为 {{email}}", "lastUsed": "上次使用", "revoke": "撤销", "disconnect": "断开连接", "connectGoogle": "连接 Google Drive", "save": "保存" },
   "github.refresh": "刷新",
   "github.status.synced": "已同步",
   "github.status.error": "错误",
@@ -21,5 +22,41 @@
   "drive.syncError": "同步错误",
   "comments": { "title": "评论", "placeholder": "添加评论...", "submit": "提交", "empty": "暂无评论" },
   "progress": { "title": "进度", "step": "步骤：{{step}}" },
-  "activity": { "title": "活动", "empty": "暂无活动" }
+  "activity": { "title": "动态", "empty": "暂无动态" },
+  "gate": {
+    "successPM": "PM 范围已批准 — 架构子任务现在为 READY",
+    "successArchitecture": "架构已批准 — 实现子任务现在为 READY",
+    "successReview": "评审已批准 — QA 子任务现在为 READY",
+    "successQA": "QA 通过 — 任务已完成",
+    "successDeploy": "部署已标记完成",
+    "confirmQA": "确定吗？这将标记 QA 完成并关闭工作流。",
+    "confirmDeploy": "确定吗？这将标记部署完成。",
+    "confirmTitle": "确认操作",
+    "confirmCancel": "取消",
+    "confirmProceed": "继续"
+  },
+  "init": {
+    "title": "初始化工程工作流",
+    "description": "选择工作流模板为此任务创建默认子任务。",
+    "templateFullstack": "全栈 — PM、架构、后端、前端、评审、QA、部署",
+    "templateBackend": "后端 — PM、架构、后端、评审、QA",
+    "templateFrontend": "前端 — PM、架构、前端、评审、QA",
+    "templateGeneral": "通用 — PM、实现、评审",
+    "confirm": "初始化",
+    "cancel": "取消"
+  },
+  "doc": {
+    "saved": "文档已保存",
+    "unsavedChanges": "您有未保存的更改。",
+    "discardChanges": "放弃更改"
+  },
+  "emptyBoard": "暂无子任务",
+  "emptyBoardHint": "初始化工程工作流以为此任务创建子任务。",
+  "emptyBoardFilter": "没有符合此筛选条件的子任务",
+  "clearFilters": "清除筛选",
+  "initWorkflow": "初始化工作流",
+  "emptySubtasks": "暂无子任务 — 初始化工作流以开始",
+  "emptyDocuments": "暂无文档 — Agent 在工作流执行期间会写入文档",
+  "emptyRepo": "暂无代码库链接 — 附加 GitHub PR URL 以跟踪代码变更",
+  "emptyActivity": "暂无动态 — Agent 操作将显示在此处"
 }
