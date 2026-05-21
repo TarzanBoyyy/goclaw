@@ -1,152 +1,68 @@
-import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { MarkdownRenderer } from "@/components/shared/markdown-renderer";
-import { engineeringApi } from "@/api/engineering";
-import { useHttp } from "@/hooks/use-ws";
-import { formatDate } from "@/lib/format";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import type { EngineeringDocument } from "@/types/engineering";
-
-interface EngineeringMarkdownModalProps {
-  open: boolean;
-  onClose: () => void;
-  taskId: string;
-  documents: EngineeringDocument[];
-  initialDocType?: string;
-  onSaved?: () => void;
-}
 
 export function EngineeringMarkdownModal({
   open,
   onClose,
-  taskId,
   documents,
   initialDocType,
+  taskId,
   onSaved,
-}: EngineeringMarkdownModalProps) {
-  const { t } = useTranslation("engineering");
-  const http = useHttp();
-  const [activeDocType, setActiveDocType] = useState(initialDocType ?? documents[0]?.docType ?? "");
-  const [editMode, setEditMode] = useState(false);
-  const [editContent, setEditContent] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [localDocuments, setLocalDocuments] = useState(documents);
-
-  useEffect(() => {
-    if (!open) return;
-    setLocalDocuments(documents);
-    setActiveDocType(initialDocType ?? documents[0]?.docType ?? "");
-    setEditMode(false);
-    setEditContent("");
-  }, [documents, initialDocType, open]);
-
-  const activeDocument = useMemo(
-    () => localDocuments.find((doc) => doc.docType === activeDocType) ?? localDocuments[0],
-    [activeDocType, localDocuments],
-  );
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) onClose();
-  };
-
-  const handleEdit = () => {
-    if (!activeDocument) return;
-    setEditContent(activeDocument.contentMarkdown);
-    setEditMode(true);
-  };
-
-  const handleCancel = () => {
-    setEditMode(false);
-    setEditContent(activeDocument?.contentMarkdown ?? "");
-  };
-
-  const handleSave = async () => {
-    if (!activeDocument) return;
-    setSaving(true);
-    try {
-      const updated = await engineeringApi.upsertDocument(http, taskId, {
-        docType: activeDocument.docType,
-        title: activeDocument.title,
-        contentMarkdown: editContent,
-      });
-      setLocalDocuments((current) => current.map((doc) => (doc.docType === updated.docType ? updated : doc)));
-      setEditMode(false);
-      onSaved?.();
-    } catch {
-      // keep current content in edit mode on failure
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (localDocuments.length === 0) return null;
+}: {
+  open: boolean;
+  onClose: () => void;
+  documents: EngineeringDocument[];
+  initialDocType?: string;
+  taskId: string;
+  onSaved?: () => void;
+}) {
+  const active = documents.find((item) => item.docType === initialDocType) ?? documents[0];
+  if (!active) return null;
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[90vh] flex-col max-sm:inset-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none sm:max-w-4xl pointer-events-auto">
-        <DialogHeader className="flex-row items-center justify-between gap-2 pb-2 text-left">
-          <DialogTitle className="text-base">{t("modal.viewDocument")}</DialogTitle>
-          <div className="ml-auto flex items-center gap-2">
-            {!editMode ? (
-              <Button variant="outline" size="sm" onClick={handleEdit}>
-                {t("modal.edit")}
-              </Button>
-            ) : (
-              <>
-                <Button variant="outline" size="sm" onClick={handleCancel}>
-                  {t("modal.cancel")}
-                </Button>
-                <Button size="sm" onClick={handleSave} disabled={saving}>
-                  {t("modal.save")}
-                </Button>
-              </>
-            )}
-          </div>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className="engineering-modal max-h-[90vh] max-w-5xl border-white/10 bg-[var(--eng-panel)] text-[var(--eng-text)]">
+        <DialogHeader>
+          <DialogTitle className="text-xl">{active.title}</DialogTitle>
         </DialogHeader>
-
-        <Tabs
-          value={activeDocType}
-          onValueChange={(value) => {
-            setActiveDocType(value);
-            setEditMode(false);
-            setEditContent("");
-          }}
-          className="flex min-h-0 flex-1 flex-col"
-        >
-          <TabsList className="w-full flex-wrap justify-start overflow-x-auto">
-            {localDocuments.map((doc) => (
-              <TabsTrigger key={doc.docType} value={doc.docType} className="flex-none">
-                {t(`docType.${doc.docType}`, { defaultValue: doc.docType })}
-              </TabsTrigger>
+        <Tabs defaultValue={active.docType} className="min-h-0">
+          <TabsList className="w-full justify-start overflow-x-auto rounded-2xl bg-white/5 p-1">
+            {documents.map((doc) => (
+              <TabsTrigger key={doc.id} value={doc.docType}>{doc.docType.replace(/_/g, " ")}</TabsTrigger>
             ))}
           </TabsList>
-
-          {localDocuments.map((doc) => (
-            <TabsContent key={doc.docType} value={doc.docType} className="mt-3 min-h-0 flex-1 overflow-hidden">
-              <div className="flex h-full min-h-0 flex-col gap-3">
-                {editMode && doc.docType === activeDocType ? (
-                  <textarea
-                    value={editContent}
-                    onChange={(event) => setEditContent(event.target.value)}
-                    className="flex-1 min-h-[50vh] w-full resize-none rounded-md border bg-background p-3 font-mono text-base md:text-sm"
-                  />
-                ) : (
-                  <div className="flex-1 overflow-y-auto rounded-md border bg-background p-3">
-                    <MarkdownRenderer content={doc.contentMarkdown} />
+          {documents.map((doc) => (
+            <TabsContent key={doc.id} value={doc.docType} className="min-h-0 pt-4">
+              <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+                <div className="min-h-[420px] rounded-[24px] border border-white/8 bg-black/10 p-5">
+                  <div className="prose prose-invert max-w-none whitespace-pre-wrap text-sm leading-7">{doc.contentMarkdown}</div>
+                </div>
+                <div className="space-y-4">
+                  <Textarea value={doc.contentMarkdown} readOnly className="min-h-[300px] border-white/8 bg-white/5 text-[var(--eng-text)]" />
+                  <div className="rounded-2xl border border-white/8 bg-black/10 p-4 text-sm text-[var(--eng-muted)]">
+                    Task: {taskId}
+                    <br />
+                    Version: {doc.version}
+                    <br />
+                    Last updated: {new Date(doc.updatedAt).toLocaleString()}
                   </div>
-                )}
-
-                <div className="flex items-center justify-between gap-3 border-t pt-2 text-xs text-muted-foreground">
-                  <span>{t("modal.version", { version: doc.version })}</span>
-                  <span>·</span>
-                  <span>{t("modal.updated", { date: formatDate(doc.updatedAt) })}</span>
                 </div>
               </div>
             </TabsContent>
           ))}
         </Tabs>
+        <div className="flex items-center justify-between gap-3 border-t border-white/8 pt-3 text-sm text-[var(--eng-muted)]">
+          <span>Version {active.version} · Author: Workflow Agent</span>
+          <div className="flex gap-2">
+            <Button variant="ghost">Open in new tab</Button>
+            <Button variant="ghost">Download</Button>
+            <Button variant="ghost" onClick={onSaved}>Save</Button>
+            <Button variant="ghost" onClick={onClose}>Close</Button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

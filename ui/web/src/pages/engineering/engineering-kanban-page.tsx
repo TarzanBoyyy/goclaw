@@ -1,216 +1,71 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
-import { CalendarClock, CircleDashed, ListTodo } from "lucide-react";
+import { useEffect, useState } from "react";
 import { engineeringApi } from "@/api/engineering";
 import { useHttp } from "@/hooks/use-ws";
-import { useWsEvent } from "@/hooks/use-ws-event";
-import { toast } from "@/stores/use-toast-store";
-import { formatRelativeTime } from "@/lib/format";
-import type {
-  EngineeringActivity,
-  EngineeringBoardResult,
-  EngineeringProgressSnapshot,
-  EngineeringSubtask,
-  EngineeringSubtaskStatus,
-  KanbanFilter,
-} from "@/types/engineering";
+import type { EngineeringBoardResult, KanbanFilter } from "@/types/engineering";
 import { EngineeringBoardToolbar } from "./engineering-board-toolbar";
 import { EngineeringKanbanBoard } from "./engineering-kanban-board";
-
-type TeamTaskUpdatedPayload = { parentTaskId?: string } | string | null | undefined;
-
-function extractParentTaskId(payload: TeamTaskUpdatedPayload): string | undefined {
-  if (typeof payload === "string") return payload;
-  if (payload && typeof payload === "object" && "parentTaskId" in payload) {
-    const value = (payload as { parentTaskId?: unknown }).parentTaskId;
-    return typeof value === "string" ? value : undefined;
-  }
-  return undefined;
-}
-
-function ringDash(percent: number): { circumference: number; dashOffset: number } {
-  const circumference = 2 * Math.PI * 44;
-  const clamped = Math.max(0, Math.min(100, percent));
-  return { circumference, dashOffset: circumference * (1 - clamped / 100) };
-}
+import { EngineeringProgressSummary } from "./components/engineering-progress-summary";
+import { EngineeringActivityTimeline } from "./components/engineering-activity-timeline";
+import { listActivity } from "./mock-data";
+import { EngineeringSubtaskDialog } from "./dialogs/engineering-subtask-dialog";
 
 export function EngineeringKanbanPage() {
-  const { t } = useTranslation("engineering");
   const http = useHttp();
-  const params = useParams<{ teamId?: string; taskId?: string; parentTaskId?: string }>();
-  const taskId = params.taskId ?? params.parentTaskId ?? "";
-
-  const [filter, setFilter] = useState<KanbanFilter>(() => ({ teamId: params.teamId || undefined }));
+  const [filter, setFilter] = useState<KanbanFilter>({});
   const [board, setBoard] = useState<EngineeringBoardResult>({ subtasks: [], count: 0 });
-  const [progress, setProgress] = useState<EngineeringProgressSnapshot | null>(null);
-  const [activity, setActivity] = useState<EngineeringActivity[]>([]);
-  const [loadingBoard, setLoadingBoard] = useState(false);
-  const [loadingRail, setLoadingRail] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
 
   useEffect(() => {
-    setFilter((prev) => ({ ...prev, teamId: params.teamId || undefined }));
-  }, [params.teamId]);
+    let active = true;
+    engineeringApi.listBoard(http, filter).then((next) => {
+      if (active) setBoard(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [filter, http]);
 
-  const loadBoard = useCallback(async () => {
-    setLoadingBoard(true);
-    try {
-      const result = await engineeringApi.listBoard(http, filter);
-      setBoard(result);
-    } catch (err) {
-      toast.error(t("toast.loadBoardFailed", { defaultValue: "Failed to load engineering board" }), err instanceof Error ? err.message : undefined);
-    } finally {
-      setLoadingBoard(false);
-    }
-  }, [http, filter, t]);
-
-  const loadRail = useCallback(async () => {
-    setLoadingRail(true);
-    try {
-      const [progressResult, activityResult] = await Promise.all([
-        engineeringApi.getProgress(http, taskId),
-        engineeringApi.listActivity(http, ""),
-      ]);
-      setProgress(progressResult);
-      setActivity(activityResult.activity.slice(0, 20));
-    } catch {
-      // keep rail resilient; main board already shows content
-    } finally {
-      setLoadingRail(false);
-    }
-  }, [http, taskId]);
-
-  useEffect(() => { void loadBoard(); }, [loadBoard]);
-  useEffect(() => { void loadRail(); }, [loadRail]);
-
-  const handleStatusChange = useCallback(async (subtask: EngineeringSubtask, toStatus: EngineeringSubtaskStatus) => {
-    const parentTaskId = taskId || subtask.parentTaskId;
-    if (!parentTaskId || subtask.status === toStatus) return;
-
-    const previous = board.subtasks;
-    const optimistic = previous.map((item) => (item.id === subtask.id ? { ...item, status: toStatus } : item));
-    setBoard((current) => ({ ...current, subtasks: optimistic }));
-
-    try {
-      const updated = await engineeringApi.changeStatus(http, parentTaskId, subtask.id, toStatus);
-      setBoard((current) => ({
-        ...current,
-        subtasks: current.subtasks.map((item) => (item.id === updated.id ? updated : item)),
-      }));
-    } catch (err) {
-      setBoard((current) => ({ ...current, subtasks: previous }));
-      toast.error(t("toast.changeStatusFailed", { defaultValue: "Failed to update subtask status" }), err instanceof Error ? err.message : undefined);
-    }
-  }, [board.subtasks, http, taskId, t]);
-
-  useWsEvent("team.task.updated", useCallback((payload: unknown) => {
-    const parentTaskId = extractParentTaskId(payload as TeamTaskUpdatedPayload);
-    if (!taskId || !parentTaskId || parentTaskId === taskId) {
-      void loadBoard();
-    }
-  }, [loadBoard, taskId]));
-
-  const inProgress = useMemo(
-    () => board.subtasks.filter((subtask) => subtask.status === "IN_PROGRESS").slice(0, 10),
-    [board.subtasks],
-  );
-
-  const aggregatePercent = useMemo(() => {
-    if (board.subtasks.length === 0) return 0;
-    const completed = board.subtasks.filter((subtask) => subtask.status === "COMPLETED").length;
-    return Math.round((completed / board.subtasks.length) * 100);
-  }, [board.subtasks]);
-  const effectiveProgressPercent = progress?.progressPercent ?? aggregatePercent;
-  const progressRing = ringDash(effectiveProgressPercent);
+  const completed = board.subtasks.filter((item) => item.status === "COMPLETED").length;
+  const inProgress = board.subtasks.filter((item) => item.status === "IN_PROGRESS").length;
+  const inReview = board.subtasks.filter((item) => item.status === "IN_REVIEW").length;
+  const blocked = board.subtasks.filter((item) => item.status === "BLOCKED").length;
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden">
-      <div className="border-b px-4 py-3 safe-top safe-left safe-right">
-        <EngineeringBoardToolbar filter={filter} onChange={setFilter} />
-      </div>
-
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <div className="min-w-0 flex-1 overflow-hidden p-4">
-          <div className="flex h-full min-h-0 flex-col gap-3">
-            <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-              <span>{loadingBoard ? t("loadingBoard", { defaultValue: "Loading board..." }) : t("boardCount", { defaultValue: "{{count}} subtasks", count: board.count })}</span>
-              {taskId && <span>{taskId}</span>}
-            </div>
-            <EngineeringKanbanBoard
-              subtasks={board.subtasks}
-              onStatusChange={handleStatusChange}
-            />
-          </div>
+    <div className="p-6">
+      <EngineeringBoardToolbar filter={filter} onChange={setFilter} onCreate={() => setCreateOpen(true)} />
+      <div className="mt-6 grid min-h-0 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 overflow-hidden">
+          <EngineeringKanbanBoard subtasks={board.subtasks} />
         </div>
-
-        <aside className="hidden w-[304px] shrink-0 flex-col gap-4 border-l bg-muted/20 p-4 xl:flex safe-right">
-          <section className="rounded-xl border bg-card p-4">
-            <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-              <CircleDashed className="h-4 w-4" />
-              {t("rail.overview", { defaultValue: "Project Overview" })}
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="relative h-24 w-24 shrink-0">
-                <svg viewBox="0 0 100 100" className="h-24 w-24 -rotate-90">
-                  <circle cx="50" cy="50" r="44" className="fill-none stroke-border" strokeWidth="10" />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="44"
-                    className="fill-none stroke-primary transition-all"
-                    strokeWidth="10"
-                    strokeLinecap="round"
-                    strokeDasharray={progressRing.circumference}
-                    strokeDashoffset={progressRing.dashOffset}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center text-lg font-semibold">
-                  {Math.round(effectiveProgressPercent)}%
-                </div>
-              </div>
-              <div className="min-w-0 flex-1 space-y-1 text-sm">
-                <div>{progress?.progressStep ?? t("noProgressStep", { defaultValue: "No progress step" })}</div>
-                <div className="text-xs text-muted-foreground">
-                  {loadingRail ? t("loadingRail", { defaultValue: "Updating..." }) : formatRelativeTime(progress?.capturedAt ?? new Date().toISOString())}
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="rounded-xl border bg-card p-4">
-            <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-              <ListTodo className="h-4 w-4" />
-              {t("rail.activeSubtasks", { defaultValue: "Active subtasks" })}
-            </div>
-            <div className="space-y-2">
-              {inProgress.length > 0 ? inProgress.map((subtask) => (
-                <div key={subtask.id} className="rounded-lg border px-3 py-2 text-sm">
-                  <div className="truncate font-medium">{subtask.title}</div>
-                  <div className="truncate text-xs text-muted-foreground">{subtask.ownerDisplayName || subtask.ownerAgentId || subtask.subtaskType}</div>
-                </div>
-              )) : (
-                <div className="text-sm text-muted-foreground">{t("none", { defaultValue: "None" })}</div>
-              )}
-            </div>
-          </section>
-
-          <section className="flex min-h-0 flex-1 flex-col rounded-xl border bg-card p-4">
-            <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-              <CalendarClock className="h-4 w-4" />
-              {t("rail.recentActivity", { defaultValue: "Recent activity" })}
-            </div>
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-              {activity.slice(0, 20).map((item) => (
-                <div key={item.id} className="rounded-lg border px-3 py-2 text-sm">
-                  <div className="truncate font-medium">{item.summary || item.activityType}</div>
-                  <div className="text-xs text-muted-foreground">{formatRelativeTime(item.createdAt)}</div>
+        <div className="space-y-4">
+          <EngineeringProgressSummary
+            percent={64}
+            completed={completed}
+            inProgress={inProgress}
+            inReview={inReview}
+            blocked={blocked}
+            todo={Math.max(0, board.subtasks.length - completed - inProgress - inReview - blocked)}
+          />
+          <section className="engineering-panel rounded-[24px] border border-white/8 bg-white/4 p-5">
+            <div className="text-[11px] uppercase tracking-[0.18em] text-[var(--eng-muted)]">Active Subtasks</div>
+            <div className="mt-4 space-y-2">
+              {board.subtasks.filter((item) => item.status === "IN_PROGRESS").slice(0, 4).map((item) => (
+                <div key={item.id} className="rounded-2xl border border-white/8 bg-black/10 px-3 py-2.5">
+                  <div className="text-sm font-medium text-[var(--eng-text)]">{item.title}</div>
+                  <div className="mt-1 text-xs text-[var(--eng-muted)]">{item.id} · {item.ownerDisplayName}</div>
                 </div>
               ))}
-              {activity.length === 0 && <div className="text-sm text-muted-foreground">{t("none", { defaultValue: "None" })}</div>}
             </div>
           </section>
-        </aside>
+          <section className="engineering-panel rounded-[24px] border border-white/8 bg-white/4 p-5">
+            <div className="text-[11px] uppercase tracking-[0.18em] text-[var(--eng-muted)]">Recent Activity</div>
+            <div className="mt-4">
+              <EngineeringActivityTimeline items={listActivity("task-wf-108").activity.slice(0, 4)} />
+            </div>
+          </section>
+        </div>
       </div>
+      <EngineeringSubtaskDialog open={createOpen} onOpenChange={setCreateOpen} />
     </div>
   );
 }

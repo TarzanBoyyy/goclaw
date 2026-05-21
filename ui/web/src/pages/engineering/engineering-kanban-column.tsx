@@ -1,80 +1,30 @@
-import { useMemo } from "react";
-import { useTranslation } from "react-i18next";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
+import { Plus } from "lucide-react";
 import type { EngineeringSubtask, EngineeringSubtaskStatus } from "@/types/engineering";
 import { EngineeringSubtaskCard } from "./engineering-subtask-card";
 
-interface EngineeringKanbanColumnProps {
+export function EngineeringKanbanColumn({
+  status,
+  subtasks,
+}: {
   status: EngineeringSubtaskStatus;
   subtasks: EngineeringSubtask[];
-  onCardClick?: (s: EngineeringSubtask) => void;
-  onDrop?: (subtaskId: string, toStatus: EngineeringSubtaskStatus) => void;
-}
-
-const STATUS_META: Record<EngineeringSubtaskStatus, { dot: string; label: string }> = {
-  DRAFT: { dot: "bg-slate-500", label: "Draft" },
-  NEED_CLARIFICATION: { dot: "bg-sky-500", label: "Need clarification" },
-  READY: { dot: "bg-emerald-500", label: "Ready" },
-  IN_PROGRESS: { dot: "bg-blue-500", label: "In progress" },
-  IN_REVIEW: { dot: "bg-violet-500", label: "In review" },
-  QA_TESTING: { dot: "bg-amber-500", label: "QA testing" },
-  BLOCKED: { dot: "bg-red-500", label: "Blocked" },
-  COMPLETED: { dot: "bg-emerald-500", label: "Completed" },
-  CANCELLED: { dot: "bg-zinc-500", label: "Cancelled" },
-};
-
-export function EngineeringKanbanColumn({ status, subtasks, onCardClick, onDrop }: EngineeringKanbanColumnProps) {
-  const { t } = useTranslation("engineering");
-  const meta = STATUS_META[status];
-  const count = subtasks.length;
-
-  const cards = useMemo(
-    () => subtasks.map((subtask) => (
-      <EngineeringSubtaskCard
-        key={subtask.id}
-        subtask={subtask}
-        onClick={onCardClick ? () => onCardClick(subtask) : undefined}
-      />
-    )),
-    [subtasks, onCardClick],
-  );
-
+}) {
   return (
-    <section
-      className="flex w-[280px] shrink-0 flex-col rounded-xl border bg-muted/20"
-      onDragOver={(event) => event.preventDefault()}
-      onDrop={(event) => {
-        event.preventDefault();
-        if (!onDrop) return;
-        const raw = event.dataTransfer.getData("application/json");
-        if (!raw) return;
-        try {
-          const data = JSON.parse(raw) as { subtaskId?: string };
-          if (data.subtaskId) onDrop(data.subtaskId, status);
-        } catch {
-          // ignore malformed drag payloads
-        }
-      }}
-    >
-      <header className="flex items-center gap-2 border-b px-3 py-3">
-        <span className={cn("h-2.5 w-2.5 rounded-full", meta.dot)} />
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{t(`status.${status}`, { defaultValue: meta.label })}</h3>
-        <Badge variant="secondary" className="text-2xs">
-          {count}
-        </Badge>
-      </header>
-
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-2 p-2">
-          {cards.length > 0 ? cards : (
-            <div className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
-              {t("emptyColumn", { defaultValue: "No subtasks" })}
-            </div>
-          )}
+    <section className="engineering-panel flex h-full w-[280px] shrink-0 flex-col rounded-[26px] border border-white/8 bg-[linear-gradient(180deg,rgba(14,20,33,0.84),rgba(10,14,24,0.92))] p-3">
+      <div className="mb-3 flex items-center justify-between gap-2 px-1">
+        <div>
+          <div className="text-[11px] uppercase tracking-[0.16em] text-[var(--eng-muted)]">{status.replace(/_/g, " ")}</div>
+          <div className="mt-1 text-sm font-medium text-[var(--eng-text)]">{subtasks.length} items</div>
         </div>
-      </ScrollArea>
+        <button type="button" className="rounded-xl border border-white/8 bg-white/5 p-2 text-[var(--eng-muted)] transition-colors hover:bg-white/8 hover:text-[var(--eng-text)]">
+          <Plus className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="space-y-3 overflow-y-auto pr-1">
+        {subtasks.map((subtask) => (
+          <EngineeringSubtaskCard key={subtask.id} subtask={subtask} />
+        ))}
+      </div>
     </section>
   );
 }

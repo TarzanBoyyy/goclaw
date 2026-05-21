@@ -48,6 +48,47 @@ export type EngineeringDocType =
   | "custom"
   | "drive";
 
+export const ENGINEERING_DOCUMENT_TYPES = [
+  "pm_analysis",
+  "full_description",
+  "architecture_plan",
+  "architecture_package",
+  "coding_plan",
+  "implementation_result",
+  "review_notes",
+  "review_result",
+  "qa_report",
+  "qa_result",
+  "rollout_plan",
+  "release_note",
+  "retrospective",
+  "custom",
+  "drive",
+] as const;
+
+export const ENGINEERING_COMMENT_TYPES = [
+  "GENERAL",
+  "CLARIFICATION",
+  "DECISION",
+  "REVIEW_COMMENT",
+  "QA_COMMENT",
+  "AGENT_NOTE",
+] as const;
+
+export type EngineeringCommentType = (typeof ENGINEERING_COMMENT_TYPES)[number];
+
+export const ENGINEERING_ACTOR_TYPES = [
+  "USER",
+  "PM_AGENT",
+  "ARCHITECTURE_AGENT",
+  "CODING_AGENT",
+  "REVIEW_AGENT",
+  "QA_AGENT",
+  "SYSTEM_AGGREGATOR",
+] as const;
+
+export type EngineeringActorType = (typeof ENGINEERING_ACTOR_TYPES)[number];
+
 export type EngineeringRepoLinkType = "repo" | "branch" | "pr" | "commit";
 
 export interface EngineeringSubtask {
@@ -101,11 +142,13 @@ export interface EngineeringComment {
   teamId: string;
   authorAgentId?: string;
   authorUserId?: string;
-  commentType: string;
+  commentType: EngineeringCommentType | string;
   body: string;
   metadata?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
+  authorDisplayName?: string;
+  actorType?: EngineeringActorType;
 }
 
 export interface EngineeringRepoLink {
@@ -133,6 +176,14 @@ export interface EngineeringActivity {
   summary?: string;
   metadata?: Record<string, unknown>;
   createdAt: string;
+  actorName?: string;
+  actorAvatar?: string;
+  actorType?: EngineeringActorType;
+  fromStatus?: EngineeringSubtaskStatus;
+  toStatus?: EngineeringSubtaskStatus;
+  reason?: string;
+  parentTaskLabel?: string;
+  subtaskLabel?: string;
 }
 
 export interface EngineeringProgressSnapshot {
@@ -168,6 +219,46 @@ export interface KanbanFilter {
 export interface EngineeringBoardResult {
   subtasks: EngineeringSubtask[];
   count: number;
+}
+
+export interface EngineeringParentTask {
+  id: string;
+  identifier: string;
+  subject: string;
+  description: string;
+  acceptanceCriteria: string[];
+  currentWorkflowStage: string;
+  projectName: string;
+  projectInitiative: string;
+  ownerDisplayName: string;
+  ownerAvatar?: string;
+  priority: string;
+  status: EngineeringSubtaskStatus | "ACTIVE";
+  progressPercent: number;
+  blockedDependencies: string[];
+  relatedSubtasks: string[];
+}
+
+export interface EngineeringGate {
+  id: string;
+  label: string;
+  description: string;
+  currentStatus: EngineeringSubtaskStatus;
+  nextStatus: EngineeringSubtaskStatus;
+  nextSubtaskLabel?: string;
+  approverRoles: string[];
+  isBlocked?: boolean;
+}
+
+export interface EngineeringTaskWorkspace {
+  parentTask: EngineeringParentTask;
+  subtasks: EngineeringSubtask[];
+  documents: EngineeringDocument[];
+  comments: EngineeringComment[];
+  repoLinks: EngineeringRepoLink[];
+  activity: EngineeringActivity[];
+  progress: EngineeringProgressSnapshot;
+  gates: EngineeringGate[];
 }
 
 export interface EngineeringListResult {

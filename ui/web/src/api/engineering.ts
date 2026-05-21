@@ -1,4 +1,24 @@
 import type { HttpClient } from "./http-client";
+import {
+  USE_ENGINEERING_MOCKS,
+  addComment as addMockComment,
+  addRepoLink as addMockRepoLink,
+  changeSubtaskStatus,
+  createSubtask as createMockSubtask,
+  getTaskWorkspace,
+  getProgress as getMockProgress,
+  listActivity as listMockActivity,
+  listBoard as listMockBoard,
+  listComments as listMockComments,
+  listDocuments as listMockDocuments,
+  listGlobalSubtasks as listMockGlobalSubtasks,
+  listRepoLinks as listMockRepoLinks,
+  refreshDocument as refreshMockDocument,
+  refreshRepoLink as refreshMockRepoLink,
+  updateRepoLink as updateMockRepoLink,
+  updateSubtask as updateMockSubtask,
+  upsertDocument as upsertMockDocument,
+} from "@/pages/engineering/mock-data";
 import type {
   EngineeringActivityResult,
   EngineeringBoardResult,
@@ -11,6 +31,7 @@ import type {
   EngineeringRepoLink,
   EngineeringRepoLinksResult,
   EngineeringSubtask,
+  EngineeringTaskWorkspace,
   KanbanFilter,
 } from "@/types/engineering";
 
@@ -31,27 +52,27 @@ function taskPath(taskId: string, path: string): string {
 
 export const engineeringApi = {
   listBoard(http: HttpClient, filter: KanbanFilter = {}): Promise<EngineeringBoardResult> {
-    return http.get("/v1/engineering/board", compactQuery(filter as Record<string, QueryValue>));
+    return withFallback(() => http.get("/v1/engineering/board", compactQuery(filter as Record<string, QueryValue>)), () => listMockBoard(filter));
   },
 
   listSubtasks(http: HttpClient, taskId: string): Promise<EngineeringListResult> {
-    return http.get(taskPath(taskId, "/subtasks"));
+    return withFallback(() => http.get(taskPath(taskId, "/subtasks")), () => listMockGlobalSubtasks(taskId));
   },
 
   listGlobalSubtasks(http: HttpClient, parentTaskId: string): Promise<EngineeringListResult> {
-    return http.get("/v1/engineering/subtasks", { parentTaskId });
+    return withFallback(() => http.get("/v1/engineering/subtasks", { parentTaskId }), () => listMockGlobalSubtasks(parentTaskId));
   },
 
   createSubtask(http: HttpClient, taskId: string, input: Partial<EngineeringSubtask>): Promise<EngineeringSubtask> {
-    return http.post(taskPath(taskId, "/subtasks"), input);
+    return withFallback(() => http.post(taskPath(taskId, "/subtasks"), input), () => createMockSubtask(taskId, input));
   },
 
   updateSubtask(http: HttpClient, taskId: string, subtaskId: string, input: Partial<EngineeringSubtask>): Promise<EngineeringSubtask> {
-    return http.patch(taskPath(taskId, `/subtasks/${encodeURIComponent(subtaskId)}`), input);
+    return withFallback(() => http.patch(taskPath(taskId, `/subtasks/${encodeURIComponent(subtaskId)}`), input), () => updateMockSubtask(taskId, subtaskId, input));
   },
 
   changeStatus(http: HttpClient, taskId: string, subtaskId: string, toStatus: string, reason?: string): Promise<EngineeringSubtask> {
-    return http.patch(taskPath(taskId, `/subtasks/${encodeURIComponent(subtaskId)}/status`), { toStatus, reason });
+    return withFallback(() => http.post(taskPath(taskId, `/subtasks/${encodeURIComponent(subtaskId)}/status`), { toStatus, reason }), () => changeSubtaskStatus(taskId, subtaskId, toStatus, reason));
   },
 
   deleteSubtask(http: HttpClient, taskId: string, subtaskId: string): Promise<{ status: string }> {
@@ -59,31 +80,31 @@ export const engineeringApi = {
   },
 
   listDocuments(http: HttpClient, taskId: string): Promise<EngineeringDocumentsResult> {
-    return http.get(taskPath(taskId, "/documents"));
+    return withFallback(() => http.get(taskPath(taskId, "/documents")), () => listMockDocuments(taskId));
   },
 
   upsertDocument(http: HttpClient, taskId: string, input: Pick<EngineeringDocument, "docType" | "title" | "contentMarkdown"> & { agentType?: string }): Promise<EngineeringDocument> {
-    return http.post(taskPath(taskId, "/documents"), input);
+    return withFallback(() => http.post(taskPath(taskId, "/documents"), input), () => upsertMockDocument(taskId, input));
   },
 
   listComments(http: HttpClient, taskId: string): Promise<EngineeringCommentsResult> {
-    return http.get(taskPath(taskId, "/comments"));
+    return withFallback(() => http.get(taskPath(taskId, "/comments")), () => listMockComments(taskId));
   },
 
   addComment(http: HttpClient, taskId: string, input: Pick<EngineeringComment, "body"> & Partial<Pick<EngineeringComment, "subtaskId" | "commentType">>): Promise<EngineeringComment> {
-    return http.post(taskPath(taskId, "/comments"), input);
+    return withFallback(() => http.post(taskPath(taskId, "/comments"), input), () => addMockComment(taskId, input));
   },
 
   listRepoLinks(http: HttpClient, taskId: string): Promise<EngineeringRepoLinksResult> {
-    return http.get(taskPath(taskId, "/repo-links"));
+    return withFallback(() => http.get(taskPath(taskId, "/repo-links")), () => listMockRepoLinks(taskId));
   },
 
   addRepoLink(http: HttpClient, taskId: string, input: Partial<EngineeringRepoLink>): Promise<EngineeringRepoLink> {
-    return http.post(taskPath(taskId, "/repo-links"), input);
+    return withFallback(() => http.post(taskPath(taskId, "/repo-links"), input), () => addMockRepoLink(taskId, input));
   },
 
   updateRepoLink(http: HttpClient, taskId: string, repoLinkId: string, input: Partial<EngineeringRepoLink>): Promise<EngineeringRepoLink> {
-    return http.patch(taskPath(taskId, `/repo-links/${encodeURIComponent(repoLinkId)}`), input);
+    return withFallback(() => http.patch(taskPath(taskId, `/repo-links/${encodeURIComponent(repoLinkId)}`), input), () => updateMockRepoLink(taskId, repoLinkId, input));
   },
 
   deleteRepoLink(http: HttpClient, taskId: string, repoLinkId: string): Promise<{ status: string }> {
@@ -91,7 +112,7 @@ export const engineeringApi = {
   },
 
   getProgress(http: HttpClient, taskId: string): Promise<EngineeringProgressSnapshot> {
-    return http.get(taskPath(taskId, "/progress"));
+    return withFallback(() => http.get(taskPath(taskId, "/progress")), () => getMockProgress(taskId));
   },
 
   initEngineering(http: HttpClient, taskId: string): Promise<EngineeringListResult & { created: number }> {
@@ -99,6 +120,29 @@ export const engineeringApi = {
   },
 
   listActivity(http: HttpClient, parentTaskId: string): Promise<EngineeringActivityResult> {
-    return http.get("/v1/engineering/activity", { parentTaskId });
+    return withFallback(() => http.get("/v1/engineering/activity", { parentTaskId }), () => listMockActivity(parentTaskId));
+  },
+
+  getTaskWorkspace(http: HttpClient, taskId: string): Promise<EngineeringTaskWorkspace> {
+    return withFallback(() => http.get(taskPath(taskId, "")), () => getTaskWorkspace(taskId));
+  },
+
+  refreshDocument(http: HttpClient, taskId: string, documentId: string): Promise<{ status: string }> {
+    return withFallback(() => http.post(taskPath(taskId, `/documents/${encodeURIComponent(documentId)}/refresh`)), () => refreshMockDocument(documentId));
+  },
+
+  refreshRepoLink(http: HttpClient, taskId: string, repoLinkId: string): Promise<{ status: string }> {
+    return withFallback(() => http.post(taskPath(taskId, `/repo-links/${encodeURIComponent(repoLinkId)}/refresh`)), () => refreshMockRepoLink(repoLinkId));
   },
 };
+
+async function withFallback<T>(live: () => Promise<T>, fallback: () => T): Promise<T> {
+  if (USE_ENGINEERING_MOCKS) {
+    try {
+      return await live();
+    } catch {
+      return fallback();
+    }
+  }
+  return live();
+}
