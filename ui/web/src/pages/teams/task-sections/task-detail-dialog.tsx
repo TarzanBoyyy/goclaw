@@ -272,6 +272,8 @@ export function TaskDetailDialog({
       {activeTab === "overview" ? overviewContent : (
         <EngineeringWorkflowSection
           taskId={task.id}
+          workflowStatus={task.metadata?.workflowStatus}
+          onRefresh={loadDetail}
           onDocumentPointerDown={() => { openingDocumentRef.current = true; }}
           onViewDocument={(doc, allDocs) => {
             openingDocumentRef.current = true;

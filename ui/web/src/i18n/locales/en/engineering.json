@@ -12,6 +12,13 @@
   "comments": { "placeholder": "Add a comment...", "submit": "Submit", "empty": "No comments yet" },
   "repoLinks": { "title": "Repo Links", "empty": "No repo links" },
   "documents": { "title": "Documents", "empty": "No documents" },
+  "github.refresh": "Refresh",
+  "github.status.synced": "Synced",
+  "github.status.error": "Error",
+  "drive.refresh": "Refresh from Drive",
+  "drive.open": "Open in Drive",
+  "drive.synced": "Synced",
+  "drive.syncError": "Sync error",
   "comments": { "title": "Comments", "placeholder": "Add a comment...", "submit": "Submit", "empty": "No comments yet" },
   "progress": { "title": "Progress", "step": "Step: {{step}}" },
   "activity": { "title": "Activity", "empty": "No activity yet" }

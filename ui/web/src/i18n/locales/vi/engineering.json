@@ -12,6 +12,13 @@
   "comments": { "placeholder": "Thêm bình luận...", "submit": "Gửi", "empty": "Chưa có bình luận" },
   "repoLinks": { "title": "Liên kết Repo", "empty": "Không có liên kết repo" },
   "documents": { "title": "Tài liệu", "empty": "Không có tài liệu" },
+  "github.refresh": "Làm mới",
+  "github.status.synced": "Đã đồng bộ",
+  "github.status.error": "Lỗi",
+  "drive.refresh": "Làm mới từ Drive",
+  "drive.open": "Mở trong Drive",
+  "drive.synced": "Đã đồng bộ",
+  "drive.syncError": "Lỗi đồng bộ",
   "comments": { "title": "Bình luận", "placeholder": "Thêm bình luận...", "submit": "Gửi", "empty": "Chưa có bình luận" },
   "progress": { "title": "Tiến độ", "step": "Bước: {{step}}" },
   "activity": { "title": "Hoạt động", "empty": "Chưa có hoạt động" }

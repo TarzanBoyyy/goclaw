@@ -7,6 +7,7 @@ import { MarkdownRenderer } from "@/components/shared/markdown-renderer";
 import { engineeringApi } from "@/api/engineering";
 import { useHttp } from "@/hooks/use-ws";
 import { formatDate } from "@/lib/format";
+import { EngineeringGateButtons } from "@/pages/engineering/engineering-gate-buttons";
 import type {
   EngineeringActivity,
   EngineeringComment,
@@ -18,6 +19,8 @@ import type {
 
 interface EngineeringWorkflowSectionProps {
   taskId: string;
+  workflowStatus?: string;
+  onRefresh?: () => void;
   onDocumentPointerDown?: () => void;
   onViewDocument?: (doc: EngineeringDocument, allDocs: EngineeringDocument[]) => void;
 }
@@ -48,7 +51,7 @@ function statusClass(status: EngineeringSubtask["status"]): string {
   }
 }
 
-export function EngineeringWorkflowSection({ taskId, onDocumentPointerDown, onViewDocument }: EngineeringWorkflowSectionProps) {
+export function EngineeringWorkflowSection({ taskId, workflowStatus, onRefresh, onDocumentPointerDown, onViewDocument }: EngineeringWorkflowSectionProps) {
   const { t } = useTranslation("engineering");
   const http = useHttp();
 
@@ -163,6 +166,24 @@ export function EngineeringWorkflowSection({ taskId, onDocumentPointerDown, onVi
           {progress.progressStep && <p className="text-xs text-muted-foreground">{t("progress.step", { step: progress.progressStep })}</p>}
         </div>
       )}
+
+      {workflowStatus && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Workflow status:</span>
+          <Badge variant="outline" className="text-xs">
+            {workflowStatus}
+          </Badge>
+        </div>
+      )}
+
+      <EngineeringGateButtons
+        taskId={taskId}
+        workflowStatus={workflowStatus}
+        onSuccess={() => {
+          void loadAll()
+          onRefresh?.()
+        }}
+      />
 
       <Separator />
 

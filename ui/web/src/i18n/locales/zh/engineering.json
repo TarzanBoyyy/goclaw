@@ -12,6 +12,13 @@
   "comments": { "placeholder": "添加评论...", "submit": "提交", "empty": "暂无评论" },
   "repoLinks": { "title": "代码库链接", "empty": "暂无代码库链接" },
   "documents": { "title": "文档", "empty": "暂无文档" },
+  "github.refresh": "刷新",
+  "github.status.synced": "已同步",
+  "github.status.error": "错误",
+  "drive.refresh": "从 Drive 刷新",
+  "drive.open": "在 Drive 中打开",
+  "drive.synced": "已同步",
+  "drive.syncError": "同步错误",
   "comments": { "title": "评论", "placeholder": "添加评论...", "submit": "提交", "empty": "暂无评论" },
   "progress": { "title": "进度", "step": "步骤：{{step}}" },
   "activity": { "title": "活动", "empty": "暂无活动" }

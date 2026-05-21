@@ -112,6 +112,11 @@ export interface TeamTaskData {
   // Count badges
   comment_count?: number;
   attachment_count?: number;
+  metadata?: {
+    workflowStatus?: string;
+    workflowStatusHistory?: unknown[];
+    [key: string]: unknown;
+  };
 }
 
 export interface TeamTaskComment {
